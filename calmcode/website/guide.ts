@@ -52,7 +52,7 @@ export function guide(t: (ru: string, en: string) => string) {
     ],
     installation: [
       "download",
-      t("Подготовьте приложение и командную строку в Windows x64.", "Set up the app and command line on Windows x64."),
+      t("Установите CalmCode для Windows x64 без прав администратора или запустите его из распакованного архива.", "Install CalmCode for Windows x64 without administrator access, or run the portable version."),
     ],
     interface: [
       "panel",
