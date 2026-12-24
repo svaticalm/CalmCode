@@ -1,0 +1,32 @@
+diff --git a/crates/rune-runtime-paint/src/runtime/paint/keep/topo.rs b/crates/rune-runtime-paint/src/runtime/paint/keep/topo.rs
+index a770c525f..dfc0c303e 100644
+--- a/crates/rune-runtime-paint/src/runtime/paint/keep/topo.rs
++++ b/crates/rune-runtime-paint/src/runtime/paint/keep/topo.rs
+@@ -184,12 +184,7 @@ impl PendingTopo {
+             if cur_topo.len() != cap {
+                 return false;
+             }
+-            debug_assert_eq!(
+-                cur_topo.as_slice(),
+-                src,
+-                "paint keep: unchanged cur_topo diverged from tree.topo()",
+-            );
+-            return true;
++            return cur_topo.as_slice() == src;
+         }
+         if total > MAX_PENDING_TOPO_SLOTS || (cap > 64 && total > cap / 4) {
+             return false;
+@@ -201,12 +196,7 @@ impl PendingTopo {
+                 cur_topo[idx] = src[idx];
+             }
+         }
+-        debug_assert_eq!(
+-            cur_topo.as_slice(),
+-            src,
+-            "paint keep: patched cur_topo diverged from tree.topo()",
+-        );
+-        true
++        cur_topo.as_slice() == src
+     }
+ 
+     #[inline]

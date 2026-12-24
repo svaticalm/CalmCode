@@ -1,0 +1,19 @@
+{
+  "working": "Работает",
+  "requestFailed": "Запрос не выполнен",
+  "copied": "Скопировано!",
+  "copyMessage": "Копировать сообщение",
+  "duration.seconds": "{{count}} с",
+  "duration.minutesSeconds": "{{minutes}} мин {{seconds}} с",
+  "category.session": "Сессия",
+  "modelVariant": "{{model}} ({{variant}})",
+  "command.title": "Задать отдельный вопрос",
+  "command.description": "Получить разовый ответ без добавления в переписку",
+  "tab.title": "/btw",
+  "tab.unread": "Новый ответ",
+  "question.required": "Добавьте вопрос после /btw",
+  "error": "Не удалось ответить на вопрос",
+  "error.empty": "Модель вернула ответ без текста.",
+  "retry": "Повторить",
+  "copy": "Копировать ответ"
+}

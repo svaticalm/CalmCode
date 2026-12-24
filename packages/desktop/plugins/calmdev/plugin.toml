@@ -1,0 +1,11 @@
+#:schema ../plugin.schema.json
+id = "calmdev"
+name = "CalmDev Bridge"
+version = "0.8.0"
+contract = "1.23"
+description = "Pair a local CalmCode session folder with a CalmDev project"
+entry = "init.js"
+
+[[stores]]
+name = "bindings"
+scope = "global"

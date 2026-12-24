@@ -1,0 +1,1 @@
+A developer manual with a two-colour bitmap wordmark, Manrope text and restrained rose controls. Lead with the product and actual desktop captures. Show the copyable prompt and linked workflows below. Preserve both themes and keyboard access.

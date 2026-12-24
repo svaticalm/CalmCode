@@ -1,0 +1,20 @@
+diff --git a/crates/rune-runtime-a11y/src/a11y/tree/update.rs b/crates/rune-runtime-a11y/src/a11y/tree/update.rs
+index 36fc33016..bf8cf888c 100644
+--- a/crates/rune-runtime-a11y/src/a11y/tree/update.rs
++++ b/crates/rune-runtime-a11y/src/a11y/tree/update.rs
+@@ -360,7 +360,14 @@ fn prepare_full_or_incremental(
+         stamp.caret_sel,
+     );
+     host.note_a11y_walk_gen(host.view().nodes_gen());
+-    let found = cache.as_view();
++    let mut found = cache.as_view();
++    // Cached ranges refer to traversal order. Sort a separate view for binary searches.
++    let mut sorted;
++    if !found.sticky_nodes.is_sorted_by_key(|&(si, _)| si) {
++        sorted = found.sticky_nodes.to_vec();
++        sorted.sort_by_key(|&(si, _)| si);
++        found.sticky_nodes = &sorted;
++    }
+     debug_assert!(
+         found.sticky_nodes.is_sorted_by_key(|&(si, _)| si),
+         "walk_cached sticky_nodes must stay sorted by element index"

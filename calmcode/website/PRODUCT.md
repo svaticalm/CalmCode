@@ -1,0 +1,1 @@
+CalmCode is a Windows x64 coding agent harness. Developers connect a model, open a project, set permissions and review changes. Setup uses the installation guide. Russian and English documentation ships with each version.

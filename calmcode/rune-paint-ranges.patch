@@ -1,0 +1,55 @@
+diff --git a/crates/rune-runtime-paint/src/runtime/paint/keep/copy.rs b/crates/rune-runtime-paint/src/runtime/paint/keep/copy.rs
+index ec38872d2..bac64c7cc 100644
+--- a/crates/rune-runtime-paint/src/runtime/paint/keep/copy.rs
++++ b/crates/rune-runtime-paint/src/runtime/paint/keep/copy.rs
+@@ -168,6 +168,7 @@ impl PaintKeepCopyCoreExt for RuntimeCore {
+             }
+             return None;
+         }
++        if !super::slices::previous_ranges_valid(k, r) { return None; }
+         // Inside a scaled layer: in-place copy requires a settled, steady, still layer; shifted
+         // horizontal integer-pixel reuse is validated strictly inside `shift::plan`.
+         let pcold = pcold_buf.unwrap_or_else(|| self.paint.inh_cold_of(pinh));
+diff --git a/crates/rune-runtime-paint/src/runtime/paint/keep/slices.rs b/crates/rune-runtime-paint/src/runtime/paint/keep/slices.rs
+index 1317a58d2..d39621f4d 100644
+--- a/crates/rune-runtime-paint/src/runtime/paint/keep/slices.rs
++++ b/crates/rune-runtime-paint/src/runtime/paint/keep/slices.rs
+@@ -30,6 +30,20 @@ fn range_of(a: [u32; 2]) -> Range<usize> {
+     a[0] as usize..a[1] as usize
+ }
+ 
++/// Retained records can outlive their base streams. Treat any stale span as a
++/// cache miss, including empty ranges whose start lies beyond the current end.
++#[inline]
++pub(crate) fn previous_ranges_valid(k: &PaintKeep, was: PaintRec) -> bool {
++    let ex = &k.prev_rec_extras;
++    let valid = |[start, end]: [u32; 2], len: usize| start <= end && end as usize <= len;
++    valid(was.inst(ex), k.instances.len())
++        && valid(was.hits(ex), k.hits.len())
++        && valid(was.wheel(ex), k.wheel.len())
++        && valid(was.overlay(ex), k.overlay.len())
++        && valid(was.help(ex), k.help.len())
++        && valid(was.drop_hits(ex), k.drop.len())
++}
++
+ /// Resolves the previous-frame base-stream output slices for `was` from `PaintKeep`.
+ #[cfg_attr(any(debug_assertions, not(target_arch = "wasm32")), track_caller)]
+ #[doc(hidden)] pub fn prev_paint_slices<'a>(paint: &'a PaintState, was: PaintRec) -> PrevPaintSlices<'a> {
+diff --git a/crates/rune-runtime-paint/src/runtime/paint/keep_scan/records.rs b/crates/rune-runtime-paint/src/runtime/paint/keep_scan/records.rs
+index 29f26c9c8..31281c326 100644
+--- a/crates/rune-runtime-paint/src/runtime/paint/keep_scan/records.rs
++++ b/crates/rune-runtime-paint/src/runtime/paint/keep_scan/records.rs
+@@ -274,7 +274,12 @@ impl PaintKeepScanRecordsDebugCoreExt for RuntimeCore {
+     /// Debug builds: subtree `r` painted what its copy from the last paint would have.
+     fn keep_check(&mut self, r: usize) {
+         if self.keep_atlas_stamp() != self.paint.keep.or_init().atlas_stamp { return; }
+-        let o = self.paint.keep.or_init().verify[r] as usize;
++        // A debug verification runs after repaint. Recheck the snapshot before
++        // comparing it to the freshly painted output, which is already valid.
++        let k = self.paint.keep.or_init();
++        let o = k.verify[r] as usize;
++        let Some(&old) = k.prev.get(o) else { return };
++        if !crate::runtime::paint::keep::slices::previous_ranges_valid(k, old) { return; }
+         if let Some(plan) = self.paint.keep.or_init().verify_shift[r] {
+             shift::check_shifted(self, r, o, plan);
+             return;
