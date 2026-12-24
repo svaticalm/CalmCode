@@ -3,7 +3,7 @@
   <h1>CalmCode</h1>
   <p>A native Windows workspace for coding agents. Run two chats side by side, delegate work in separate Git worktrees, and review each change before it lands.</p>
   <p><b>English</b> · <a href="README.ru.md">Русский</a></p>
-  <p><strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip">Download for Windows x64</a></strong> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/en/">Website</a> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/en/docs/">Documentation</a> &nbsp;·&nbsp; <a href="#build-on-windows">Build from source</a> &nbsp;·&nbsp; <a href="https://github.com/svaticalm/CalmCode/issues">Issues</a></p>
+  <p><strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe">Download for Windows x64</a></strong> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/en/">Website</a> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/en/docs/">Documentation</a> &nbsp;·&nbsp; <a href="#build-on-windows">Build from source</a> &nbsp;·&nbsp; <a href="https://github.com/svaticalm/CalmCode/issues">Issues</a></p>
 </div>
 
 ![CalmCode reviewing a reconnect fix, with project chats on the left and approval controls in the composer](calmcode/assets/chat-en.png)
@@ -42,7 +42,9 @@ The task panel is optional. With MCP configured, an agent can also create tasks,
 
 ## Install on Windows
 
-[Download the Windows x64 ZIP](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip), extract the whole folder, and open **CalmCode.exe**. No installer is required. The build is unsigned. The [release page](https://github.com/svaticalm/CalmCode/releases/latest) includes a SHA-256 checksum.
+[Run the Windows x64 installer](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe) to add CalmCode to your Start menu. No administrator access is required.
+
+[Download the Windows x64 ZIP](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip), extract the whole folder, and open **CalmCode.exe**. No installer is required. The build is unsigned. The [release page](https://github.com/svaticalm/CalmCode/releases/latest) includes SHA-256 checksums.
 
 1. Choose **Add project** and open a folder you trust.
 2. Connect a model provider or sign in with ChatGPT. Provider accounts and usage charges are separate.

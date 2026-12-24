@@ -3,7 +3,7 @@
   <h1>CalmCode</h1>
   <p>Приложение для Windows, в котором можно вести два чата рядом, поручать агентам задачи в отдельных рабочих копиях Git и проверять каждое изменение перед слиянием.</p>
   <p><a href="README.md">English</a> · <b>Русский</b></p>
-  <p><strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip">Скачать для Windows x64</a></strong> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/">Сайт</a> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/docs/">Документация</a> &nbsp;·&nbsp; <a href="#сборка-для-windows">Сборка</a> &nbsp;·&nbsp; <a href="https://github.com/svaticalm/CalmCode/issues">Обсуждение</a></p>
+  <p><strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe">Скачать для Windows x64</a></strong> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/">Сайт</a> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/docs/">Документация</a> &nbsp;·&nbsp; <a href="#сборка-для-windows">Сборка</a> &nbsp;·&nbsp; <a href="https://github.com/svaticalm/CalmCode/issues">Обсуждение</a></p>
 </div>
 
 ![Разбор ошибки переподключения в CalmCode. Слева чаты проектов, под сообщением выбор разрешений](calmcode/assets/chat-ru.png)
@@ -42,7 +42,9 @@
 
 ## Установка на Windows
 
-[Скачайте ZIP для Windows x64](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip), распакуйте всю папку и запустите **CalmCode.exe**. Установщик не нужен. Сборка без цифровой подписи. На [странице релиза](https://github.com/svaticalm/CalmCode/releases/latest) есть контрольная сумма SHA-256.
+[Скачайте установщик для Windows x64](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe) и запустите его. CalmCode появится в меню «Пуск». Права администратора не нужны.
+
+[Скачайте ZIP для Windows x64](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip), распакуйте всю папку и запустите **CalmCode.exe**. Установщик не нужен. Сборка без цифровой подписи. На [странице релиза](https://github.com/svaticalm/CalmCode/releases/latest) есть контрольные суммы SHA-256.
 
 1. Нажмите **Добавить проект** и выберите папку, которой доверяете.
 2. Подключите провайдера модели или войдите через ChatGPT. Условия доступа и стоимость определяет провайдер.
