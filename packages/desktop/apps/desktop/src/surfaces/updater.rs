@@ -15,7 +15,11 @@ pub use opencode_feature_updater::{
 
 #[cfg(not(target_arch = "wasm32"))]
 #[inline]
-pub(crate) fn has_pending_wake() -> bool { opencode_feature_updater::has_pending_wake() || PENDING_DIALOG_INSTALL.load(std::sync::atomic::Ordering::Acquire) }
+pub(crate) fn has_pending_wake() -> bool {
+    #[cfg(windows)]
+    if github::enabled() { return github::due(); }
+    opencode_feature_updater::has_pending_wake() || PENDING_DIALOG_INSTALL.load(std::sync::atomic::Ordering::Acquire)
+}
 
 #[cfg(target_arch = "wasm32")]
 pub fn shared_enabled() -> bool { false }
@@ -41,6 +45,10 @@ use crate::App;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "updater_progress.rs"]
 mod progress;
+
+#[cfg(windows)]
+#[path = "github_update.rs"]
+pub(crate) mod github;
 
 #[cfg(target_arch = "wasm32")]
 #[path = "web_updater.rs"]
@@ -162,6 +170,8 @@ impl Drop for DialogGuard {
 /// window showing (macOS keeps running after the last one closes), the outcome is a native OS
 /// dialog, as official reports it (`packages/gui-plugins/src/updater/main.ts:69-128`).
 pub fn check_with_dialog(s: &mut App) {
+    #[cfg(windows)]
+    if github::enabled() { return github::check(s, true); }
     #[cfg(not(target_arch = "wasm32"))]
     {
         use std::sync::atomic::Ordering;
@@ -325,6 +335,8 @@ pub(crate) fn sync_install_on_quit_pref() {
 /// Starts the update service after the first frame when this build updates itself.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn start_if_packaged(s: &mut App) {
+    #[cfg(windows)]
+    if github::enabled() { return; }
     sync_auto_check_pref();
     sync_install_on_quit_pref();
     opencode_feature_updater::start_if_packaged(s);
@@ -438,7 +450,11 @@ pub(crate) fn toast_closed(s: &mut App, id: u64) {
 /// A button of a check's result toast was pressed.
 pub(crate) fn toast_pressed(s: &mut App, id: u64, button: UpdateButton, tx: &mut Tx) {
     #[cfg(not(target_arch = "wasm32"))]
-    progress::pressed(s, id, button, tx);
+    {
+        #[cfg(windows)]
+        if github::enabled() { return github::pressed(s, id, button, tx); }
+        progress::pressed(s, id, button, tx);
+    }
     #[cfg(target_arch = "wasm32")]
     web::toast_pressed(s, id, button, tx);
 }
@@ -746,6 +762,8 @@ impl Feature<App> for UpdaterFeature {
         builder.register_slot(&UPDATER_NOTICE);
         builder.register_slot(&progress::WATCH);
         builder.schedule(crate::tick::stage::INGEST_LOCAL, "updater.poll", |s, _, tx| {
+            #[cfg(windows)]
+            if github::enabled() { github::schedule(s, tx); return false; }
             sync_auto_check_pref();
             sync_install_on_quit_pref();
             if PENDING_DIALOG_INSTALL.swap(false, std::sync::atomic::Ordering::AcqRel) && !opencode_feature_updater::is_suppressed() {

@@ -271,6 +271,7 @@ fn build_about_page(s: &dyn SettingsHost, p: &Pal, others: u32, parts: [El; 3], 
             .child(text("CalmCode").font(rune::TextStyle::new(28.0, 620.0)).color(p.text))
             .child(line("description", description, false))
             .child(version_button)
+            .children(s.plugin_sections_for_page(p, "calmcode-updates"))
             .child(site)
             .child(line("author", "svatic", true))
             .child(notices);

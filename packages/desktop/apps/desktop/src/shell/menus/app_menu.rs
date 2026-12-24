@@ -424,7 +424,11 @@ fn enabled(s: &App, act: Act) -> bool {
         Act::ToggleSidebar => s.shows_sidebar(),
         Act::CloseTab => !close_tab_blocked_by_modal(s),
         // Off where no updater runs, as the app menu's item is (`main.ts:123`).
-        Act::CheckForUpdates => crate::updater::shared_enabled(),
+        Act::CheckForUpdates => {
+            #[cfg(windows)]
+            if crate::updater::github::enabled() { return true; }
+            crate::updater::shared_enabled()
+        },
         _ => true,
     }
 }

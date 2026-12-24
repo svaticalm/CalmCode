@@ -46,6 +46,8 @@ The task panel is optional. With MCP configured, an agent can also create tasks,
 
 [Download the Windows x64 ZIP](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip), extract the whole folder, and open **CalmCode.exe**. No installer is required. The build is unsigned. The [release page](https://github.com/svaticalm/CalmCode/releases/latest) includes SHA-256 checksums.
 
+From 2.6.8, CalmCode checks GitHub at startup and every six hours. Use **Settings → About** to check manually or turn checks off. Download when ready and restart after saving your work. Users of 2.6.7 need to install the new version manually once.
+
 1. Choose **Add project** and open a folder you trust.
 2. Connect a model provider or sign in with ChatGPT. Provider accounts and usage charges are separate.
 3. Start a session and try *“Trace the reconnect logic and show me where a regression test belongs. Wait before editing.”*

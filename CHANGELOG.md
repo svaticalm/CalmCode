@@ -1,5 +1,12 @@
 # CalmCode releases
 
+## v2.6.8
+
+- Get notified about new stable GitHub releases at startup and every six hours.
+- Download in the background and restart when ready. The app verifies a signed release manifest and SHA-256 before launching setup.
+- Check manually or disable automatic checks in Settings → About.
+- Update portable installations in place without creating Start menu or uninstall entries.
+
 ## v2.6.7
 
 ### Windows x64

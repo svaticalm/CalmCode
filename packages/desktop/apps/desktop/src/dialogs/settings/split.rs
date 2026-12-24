@@ -296,6 +296,10 @@ fn plugin_page_view_impl(s: &App, p: &Pal, id: &str) -> Option<(String, String, 
 }
 
 fn plugin_sections_for_page_impl(s: &App, p: &Pal, page_id: &str) -> Vec<El> {
+    #[cfg(windows)]
+    if page_id == "calmcode-updates" && crate::updater::github::enabled() {
+        return vec![updater_fallback::github_view(p)];
+    }
     let mut sections = crate::plugin_host::settings_pages(s, p, page_id);
     if page_id == "general" {
         updater_fallback::maybe_push(s, p, &mut sections);

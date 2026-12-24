@@ -30,6 +30,10 @@ pub(super) fn maybe_push(_: &App, _: &Pal, _: &mut Vec<El>) {}
 /// logging one deduplicated diagnostic line naming every gating state.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn maybe_push(app: &App, p: &Pal, sections: &mut Vec<El>) {
+    #[cfg(windows)]
+    if crate::updater::github::enabled() {
+        return;
+    }
     if crate::plugin_host::has_live_settings_section(app, "updater", "general") {
         return;
     }
@@ -278,4 +282,28 @@ fn run_action(s: &mut App, tx: &mut Tx, action: &'static str) {
         _ => {}
     }
     tx.animated();
+}
+
+#[cfg(windows)]
+pub(super) fn github_view(p: &Pal) -> El {
+    use crate::updater::github::tr;
+    let enabled = auto_check_enabled();
+    let toggle = crate::settings::switch(p, "auto-check-switch", enabled).on_press(move |s: &mut App| {
+        let next = !enabled;
+        crate::plugin_host::stores::set("plugin.updater", "autoCheck", next.to_string());
+        crate::plugin_host::services::store::store_changed("updater", "autoCheck");
+        rune::Tracked::touch(&s.plugins);
+        if next { crate::updater::github::check(s, true); }
+    });
+    let button = opencode_ui::widgets::button(tr("Проверить", "Check now").to_owned(), rune_kit::ButtonVariant::Neutral)
+        .on_press(|s: &mut App, _: &mut Tx| crate::updater::github::check(s, true))
+        .build(&opencode_ui::palette::kit(p)).key("check-updates-button");
+    let rows = vec![
+        crate::settings::setting(p, "settings-auto-check", tr("Проверять автоматически", "Check automatically"),
+            tr("При запуске и каждые 6 часов. Скачивание только с вашего согласия.", "At startup and every 6 hours. Downloads require your approval."), toggle),
+        crate::settings::setting(p, "settings-check-updates", tr("Проверить обновления", "Check for updates"),
+            tr("Стабильные версии на GitHub", "Stable releases on GitHub"), button),
+    ];
+    let card = crate::settings::list(p, "settings-updates", rows);
+    crate::settings::pages::section(p, "github-updates", Some(tr("Обновления", "Updates")), card)
 }
