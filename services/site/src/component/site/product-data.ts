@@ -109,8 +109,7 @@ export const allProductPages = [...products, ...moreProducts]
 export const productPages = allProductPages.filter((product) => product.slug !== "mini")
 
 /**
- * Settings › Extensions card: OpenCode inside editors. The VS Code extension is sdks/vscode
- * (publisher sst-dev); Zed and other ACP clients run `opencode acp` (docs: /cli/acp).
+ * Zed and other ACP clients run `opencode acp` (docs: /cli/acp).
  */
 export const extensions = {
   name: "Extensions",
