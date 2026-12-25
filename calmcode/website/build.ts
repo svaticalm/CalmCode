@@ -48,7 +48,7 @@ for (const p of pages) {
 if (unsafe.test(skill) || unsafe.test(json(schema).replaceAll("win:C:/Users/a.png", "win:C:/a.png")))
   fail("Check public references for private data")
 await rm(out, { recursive: true, force: true })
-for (const name of ["site.css", "site.js"]) await write(name, Bun.file(join(root, name)))
+for (const name of ["site.css", "site.js", "indexnow.txt"]) await write(name, Bun.file(join(root, name)))
 for (const name of ["manrope-cyrillic-ext-wght-normal.woff2", "manrope-cyrillic-wght-normal.woff2", "manrope-greek-wght-normal.woff2", "manrope-latin-ext-wght-normal.woff2", "manrope-latin-wght-normal.woff2", "manrope-vietnamese-wght-normal.woff2", "Manrope-OFL.txt"]) await write(name, Bun.file(join(root, name)))
 for (const name of ["calmcode", "workspace", "center", "compact", "navigation", "navigation-ru", "navigation-en", "workspace-ru", "workspace-en", "center-ru", "center-en"])
   await write(name + ".png", Bun.file(join(root, `../assets/${name}.png`)))
@@ -76,11 +76,26 @@ await write("docs/index.json", json(index))
 await write(`v/${version}/docs/index.json`, json(index))
 await write("docs/skills/calmcode.md", skill)
 await write("docs/api/openapi.json", json({ ...schema, info: { ...schema.info, title: "CalmCode", version } }))
+const overview = `# CalmCode ${version}
+
+Open-source AI coding harness for Windows by svatic. Connect a model to local files, a terminal and MCP tools. Run agents in separate Git worktrees and inspect diffs alongside the conversation. CalmDev is an optional project workspace for assigning work and reviewing reports.
+CalmCode — среда для работы с ИИ-агентами в Windows. Можно поручить агентам разные части задачи и проверить изменения перед слиянием.
+
+- [Website](${site}/en/)
+- [Сайт](${site}/)
+- [Compare coding agents](${site}/en/compare/)
+- [Source and releases](https://github.com/svaticalm/CalmCode)
+- [Full manual](${site}/llms-full.txt)
+- [CalmDev](https://calmdev.svatic.com/en/)
+
+## Documentation
+
+`
 await write(
   "llms.txt",
-  `# CalmCode ${version}\n\n` + index.map((p) => `- [${p.title}](${site}${p.url.slice(0, -1)}.md)`).join("\n"),
+  overview + index.map((p) => `- [${p.title}](${site}${p.url.slice(0, -1)}.md)`).join("\n"),
 )
-await write("llms-full.txt", pages.map(md).join("\n\n"))
+await write("llms-full.txt", overview + pages.map(md).join("\n\n"))
 await write("changelog.json", json(index.filter((p) => p.path === "changelog")))
 for (const lang of ["ru", "en"]) {
   const en = lang === "en"
@@ -99,12 +114,22 @@ for (const lang of ["ru", "en"]) {
       .join("")
     const render = async (path: string, title: string, body: string) => {
       const alt = revision + (en ? "" : "/en") + path.slice(home.length - 1)
+      const canonical = path === docs ? entries[0].url : path.slice(revision.length)
+      const other = en ? canonical.slice(3) : "/en" + canonical
+      const description = esc(entries.find(p => p.url === canonical)?.lead ?? t(
+        "CalmCode — открытый AI coding harness для Windows. Подключите модель, запускайте агентов в отдельных рабочих деревьях Git и проверяйте код рядом с чатом.",
+        "CalmCode is an open-source AI coding harness for Windows. Run parallel agents in Git worktrees, connect MCP tools and review diffs alongside chat."))
       const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'">
+      <link rel="canonical" href="${site}${canonical}">
+      <link rel="alternate" hreflang="${lang}" href="${site}${canonical}"><link rel="alternate" hreflang="${en?"ru":"en"}" href="${site}${other}">
+      ${revision ? '<meta name="robots" content="noindex">' : ""}
+      <meta name="description" content="${description}"><meta property="og:url" content="${site}${canonical}"><meta property="og:title" content="${esc(title)} · CalmCode"><meta property="og:description" content="${description}"><meta property="og:image" content="${site}/navigation-${lang}.png">
+      ${path===home ? `<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CalmCode","applicationCategory":"DeveloperApplication","operatingSystem":"Windows","softwareVersion":"${version}","url":"${site}${canonical}","description":"${description}","author":{"@type":"Person","name":"svatic","url":"https://svatic.com/"}}</script>` : ""}
       <title>${title} · CalmCode</title><link rel="icon" href="/calmcode.png"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script>
       <header><div>${path === home ? "" : `<button id="menu" aria-label="${t("Разделы", "Topics")}" aria-controls="library" aria-expanded="false">${icon("menu")}</button>`}<a class="brand" href="${home}"><img width="27" height="27" src="/calmcode.png" alt="">CalmCode</a>
       <a class="${path === home ? "" : "wide"}" href="${docs}">${t("Документация", "Documentation")}</a>
       ${path === home ? repoLink : ""}<button id="find" aria-keyshortcuts="Control+k Meta+k" title="${t("Поиск по документации", "Search documentation")}">${icon("search")}<span>${t("Поиск по документации", "Search documentation")}</span><kbd aria-hidden="true">Ctrl K</kbd></button><a href="${alt}">${en ? "RU" : "EN"}</a><button id="theme" aria-label="${t("Сменить тему", "Toggle theme")}">◐</button></div></header>
-      ${body}<footer><a href="${home}">CalmCode ${version}</a><a href="${url("security")}">${t("Безопасность", "Security")}</a><a href="/llms.txt">llms.txt</a>${path === home ? repoLink : ""}</footer>
+      ${body}<footer><a href="${home}">CalmCode ${version}</a><a href="${url("security")}">${t("Безопасность", "Security")}</a><a href="${prefix}/compare/">${t("Сравнение","Compare")}</a><a href="/llms.txt">llms.txt</a>${path === home ? repoLink : ""}</footer>
       <dialog aria-label="${t("Поиск", "Search")}"><form method="dialog"><input autofocus type="search" aria-label="${t("Поиск", "Search")}" placeholder="${t("Найти в справке", "Search the manual")}"><button>Esc</button></form><section aria-live="polite"></section></dialog></html>`
       // Exempt only the exact, fixed link on the landing page. Keep checking generated content.
       const checked = downloads.reduce((text, link) => text.replaceAll(`href="${link}"`, ""), html.replaceAll(repoLink, ""))
@@ -123,12 +148,12 @@ for (const lang of ["ru", "en"]) {
     ]
     await render(
       home,
-      t("Среда для ИИ-агентов", "Coding agent harness"),
+      t("AI coding harness для Windows", "Open-source AI coding harness for Windows"),
       `<main class="landing">
       <section class="launch">
         <svg class="word" viewBox="0 0 55 7" aria-hidden="true"><path fill="var(--ink)" d="M1 0h5v1H1ZM0 1h2v1H0ZM0 2h2v1H0ZM0 3h2v1H0ZM0 4h2v1H0ZM0 5h2v1H0ZM1 6h5v1H1Z"/><path fill="var(--ink)" d="M8 2h4v1H8ZM11 3h2v1H11ZM8 4h5v1H8ZM7 5h2v1H7ZM11 5h2v1H11ZM8 6h5v1H8Z"/><path fill="var(--ink)" d="M14 0h3v1H14ZM15 1h2v1H15ZM15 2h2v1H15ZM15 3h2v1H15ZM15 4h2v1H15ZM15 5h2v1H15ZM16 6h2v1H16Z"/><path fill="var(--ink)" d="M19 2h7v1H19ZM19 3h2v1H19ZM22 3h2v1H22ZM25 3h2v1H25ZM19 4h2v1H19ZM22 4h2v1H22ZM25 4h2v1H25ZM19 5h2v1H19ZM22 5h2v1H22ZM25 5h2v1H25ZM19 6h2v1H19ZM22 6h2v1H22ZM25 6h2v1H25Z"/><path fill="var(--rose)" d="M29 0h5v1H29ZM28 1h2v1H28ZM28 2h2v1H28ZM28 3h2v1H28ZM28 4h2v1H28ZM28 5h2v1H28ZM29 6h5v1H29Z"/><path fill="var(--rose)" d="M36 2h4v1H36ZM35 3h2v1H35ZM39 3h2v1H39ZM35 4h2v1H35ZM39 4h2v1H39ZM35 5h2v1H35ZM39 5h2v1H39ZM36 6h4v1H36Z"/><path fill="var(--rose)" d="M46 0h2v1H46ZM46 1h2v1H46ZM43 2h5v1H43ZM42 3h2v1H42ZM46 3h2v1H46ZM42 4h2v1H42ZM46 4h2v1H46ZM42 5h2v1H42ZM46 5h2v1H46ZM43 6h5v1H43Z"/><path fill="var(--rose)" d="M50 2h4v1H50ZM49 3h2v1H49ZM53 3h2v1H53ZM49 4h6v1H49ZM49 5h2v1H49ZM50 6h5v1H50Z"/></svg>
-        <h1>${t("ИИ-агенты для работы с кодом", "A harness for coding agents")}</h1>
-        <p>${t("Подключите модель и откройте проект. CalmCode даёт агенту доступ к файлам, терминалу и тестам. Вы задаёте права и проверяете изменения перед коммитом.", "Connect a model and open your project. CalmCode gives your agent access to files, a terminal and tests. You set the permissions and review changes before committing.")}</p>
+        <h1>${t("Среда для ИИ-агентов в Windows", "An AI coding harness for Windows")}</h1>
+        <p>${t("CalmCode — открытый AI coding harness. Подключите модель к файлам проекта, терминалу и MCP. Поручите одному агенту исправить ошибку, а другому написать тесты. Проверяйте изменения рядом с чатом.", "CalmCode connects your model to project files, a terminal and MCP tools. Give one agent the bug and another the tests. Each works in its own Git worktree. Review the diff right beside the chat.")}</p>
         <div class="actions"><a class="cta" href="${downloads[0]}">${icon("download")}${t("Скачать для Windows", "Download for Windows")}</a><a href="${url("getting-started")}">${icon("book")}${t("Первые шаги","Get started")}</a></div>
         <div class="download-note">Windows x64 · EXE &nbsp;·&nbsp; <a href="${url("installation")}">${t("Как установить", "Installation guide")}</a></div>
       </section>
@@ -230,5 +255,14 @@ for (const lang of ["ru", "en"]) {
     }
   }
 }
+for (const prefix of ["", "/en"]) {
+  const path = prefix + "/compare/"
+  routes.add(path)
+  await write(path + "index.html", Bun.file(join(root, prefix ? "compare-en.html" : "compare-ru.html")))
+}
+await write("compare.css", Bun.file(join(root, "compare.css")))
+await write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)
+const live = [...routes].filter(path => !path.startsWith("/v/") && !path.endsWith("/docs/"))
+await write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${live.map(path => `<url><loc>${site}${path}</loc></url>`).join("\n")}</urlset>`)
 for (const href of links) if (!routes.has(href) && !(await Bun.file(join(out, href)).exists())) fail(href)
 console.log(`CalmCode ${version}: ${routes.size} pages, ${paths.size} API paths, ${links.length} links checked`)

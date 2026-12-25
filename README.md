@@ -1,7 +1,7 @@
 <div align="center">
   <img src="calmcode/assets/calmcode.png" alt="" width="76">
   <h1>CalmCode</h1>
-  <p>A native Windows workspace for coding agents. Run two chats side by side, delegate work in separate Git worktrees, and review each change before it lands.</p>
+  <p>CalmCode is an open-source AI coding harness for Windows. Connect a model to your repository, terminal and MCP tools. Give parallel agents separate Git worktrees and review their changes side by side.</p>
   <p><b>English</b> · <a href="README.ru.md">Русский</a></p>
   <p><strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe">Download for Windows x64</a></strong> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/en/">Website</a> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/en/docs/">Documentation</a> &nbsp;·&nbsp; <a href="#build-on-windows">Build from source</a> &nbsp;·&nbsp; <a href="https://github.com/svaticalm/CalmCode/issues">Issues</a></p>
 </div>
