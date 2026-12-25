@@ -645,8 +645,18 @@ fn page_error_card(p: &Pal, id: &str, name: &str, why: Option<&str>) -> El {
 
 /// A plugin page: its title, description and what it draws.
 pub fn settings_page(app: &App, p: &Pal, key: &str) -> Option<(String, String, El)> {
-    let (i, _, spec, f) = own_page(app, key)?;
+    // Route the selected settings folder independently of the active chat.
+    let folder = key.strip_prefix("calm-project:");
+    let (i, _, spec, f) = own_page(app, if folder.is_some() { "calm.integrations" } else { key })?;
     let body = match f.as_ref() {
+        Some(f) if folder.is_some() => {
+            let dir = folder.unwrap_or_default();
+            let mut h = std::hash::DefaultHasher::new();
+            dir.hash(&mut h);
+            render_lazy(app, p, i, "page:calm-project", f, h.finish(), || {
+                map([("projectFolder", Data::String(dir.to_owned()))])
+            })
+        }
         Some(f) => page_body(app, p, i, &spec, f),
         None => {
             let plugin = &rune::Tracked::untracked(&app.plugins).list[i];

@@ -80,24 +80,26 @@ pub enum Tab {
     #[default]
     General,
     Worktrees,
+    CalmDev,
     Extensions,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 3] = [Tab::General, Tab::Worktrees, Tab::Extensions];
+    pub const ALL: [Tab; 4] = [Tab::General, Tab::CalmDev, Tab::Worktrees, Tab::Extensions];
 
     pub fn id(self) -> &'static str {
-        match self { Tab::General => "project-general", Tab::Worktrees => "project-workspaces", Tab::Extensions => "project-extensions" }
+        match self { Tab::General => "project-general", Tab::Worktrees => "project-workspaces", Tab::CalmDev => "project-calmdev", Tab::Extensions => "project-extensions" }
     }
     pub fn label(self) -> &'static str {
         match self {
             Tab::General => t!("settings.general.section.general"),
             Tab::Worktrees => t!("settings.tab.workspaces"),
+            Tab::CalmDev => "CalmDev",
             Tab::Extensions => t!("settings.tab.extensions"),
         }
     }
     pub fn icon(self) -> &'static Icon {
-        match self { Tab::General => &ic::FOLDER, Tab::Worktrees => &ic::OUTLINE_WORKTREE, Tab::Extensions => &ic::EXTENSIONS }
+        match self { Tab::General => &ic::FOLDER, Tab::Worktrees => &ic::OUTLINE_WORKTREE, Tab::CalmDev => &ic::CODE_LINES, Tab::Extensions => &ic::EXTENSIONS }
     }
 }
 
@@ -189,7 +191,7 @@ pub fn load(s: &mut dyn SettingsHost, dir: &str, tab: Tab) {
             }
         }
         Tab::Extensions => super::project_extensions::load(s, dir),
-        Tab::General => {}
+        Tab::General | Tab::CalmDev => {}
     }
 }
 
@@ -206,6 +208,11 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, dir: &str, ta
             { general(s, p, &x) }
         }
         Tab::Worktrees => super::worktrees::view_for(s, p, Some(&x.id)),
+        Tab::CalmDev => {
+            let key = format!("calm-project:{}", x.directory);
+            let body = s.plugin_page_view(p, &key).map(|(_, _, body, _)| body).unwrap_or_else(el);
+            page(p, "settings-project-calmdev", header(p, "CalmDev", &x.directory), body)
+        }
         Tab::Extensions => super::project_extensions::view(s, p, &x),
     }
 }

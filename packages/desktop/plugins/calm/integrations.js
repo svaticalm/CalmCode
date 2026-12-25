@@ -408,7 +408,7 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
     await reload()
     return view.bindings?.find((x) => x.folder && folderKey(x.folder) === folderKey(folder))
   }
-  const folderRows = (v, folder) => {
+  const folderRows = (v, folder, single = false) => {
     const here = route()
     const items = new Map()
     const add = (path) => {
@@ -418,11 +418,10 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
     for (const item of v.bindings || []) {
       if (item.folder) items.set(folderKey(item.folder), item)
     }
-    for (const s of Sessions.List({ server: "local" })) {
+    if (!single) for (const s of Sessions.List({ server: "local" })) {
       if (s.serverId === "local" && !s.parentId) add(s.directory)
     }
-    const rows = [
-      label(tr("Папки и проекты", "Folders and projects"), true),
+    const rows = single ? [] : [
       row("folders-heading", [
         btn(
           "folder-add",
@@ -440,7 +439,7 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
         ),
       ]),
     ]
-    for (const project of v.projects) {
+    if (!single) for (const project of v.projects) {
       const missing = (project.repositories || []).filter(
         (r) => !v.bindings.some((x) => x.pid === project.id && x.repository?.id === r.id),
       )
@@ -467,15 +466,17 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
     }
     for (const [key, item] of items) {
       const selected = folder && key === folderKey(folder)
+      if (single && !selected) continue
       const project = v.projects.find((p) => p.id === item.pid)
       const state = folderState(item, project)
       const paused = item.state === "paused"
       const name = item.folder.split(/[\\/]/).filter(Boolean).pop() || item.folder
       const id = item.binding || key
+      const control = (group, ...args) => ({ group, control: btn(group + "-" + id, ...args) })
       const controls = [
-        btn(
-          "cd-project-" + id,
-          project?.name || tr("Выбрать проект", "Choose project"),
+        control(
+          "cd-project",
+          project ? tr("Сменить проект", "Change project") : tr("Выбрать проект", "Choose project"),
           () => work(() => pick(item)),
           !project,
           !!item.count || !v.projects.length,
@@ -484,8 +485,8 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
       if (item.binding) {
         if (item.launch || (item.repository && item.write && !item.revoked && item.state === "ready"))
           controls.push(
-            btn(
-              "cd-launch-" + id,
+            control(
+              "cd-launch",
               item.launch
                 ? tr("Отключить запуск", "Disable launch") + " · " + item.launch.initiator
                 : tr("Разрешить запуск", "Allow launch"),
@@ -494,7 +495,7 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
           )
         if (project && !item.revoked && !paused && (item.matches?.length || item.selectedRepo))
           controls.push(
-            btn("cd-repo-" + id, tr("Репозиторий", "Repository"), () =>
+            control("cd-repo", tr("Репозиторий", "Repository"), () =>
               work(async () => {
                 const value = await Dialog.SelectAsync({
                   title: item.folder,
@@ -512,8 +513,8 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
           )
         if (project)
           controls.push(
-            btn(
-              "cd-access-" + id,
+            control(
+              "cd-access",
               item.write
                 ? tr("Оставить только чтение", "Switch to read only")
                 : tr("Разрешить запись", "Enable writing"),
@@ -523,67 +524,57 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
             ),
           )
         controls.push(
-          btn("cd-pause-" + id, paused ? tr("Продолжить", "Resume") : tr("Пауза", "Pause"), () =>
+          control("cd-pause", paused ? tr("Продолжить", "Resume") : tr("Пауза", "Pause"), () =>
             action(paused ? "resume" : "pause", item),
           ),
         )
         if (item.count)
           controls.push(
-            btn("close-all-" + id, tr("Завершить агентов: ", "Close agents: ") + item.count, () =>
+            control("close-all", tr("Завершить агентов: ", "Close agents: ") + item.count, () =>
               action("closeAll", item),
             ),
           )
-        else controls.push(btn("unbind-" + id, tr("Отвязать", "Unlink"), () => action("unbind", item)))
+        else controls.push(control("unbind", tr("Отвязать", "Unlink"), () => action("unbind", item)))
       }
-      rows.push(
-        ui.col({ key: "folder-" + key, w: "full", gap: 6, pad: 12, radius: 10, fill: "surface-2" }, [
-          ui.row({ w: "full", gap: 8, align: "center" }, [
-            ui.box({ w: 7, h: 7, radius: 4, fill: state.color }),
-            ui.text(name + (selected ? tr(" · Текущая", " · Current") : "") + " · " + state.text, {
-              size: 13,
-              weight: "semibold",
-              wrap: true,
-              shrink: true,
-            }),
+      const card = (tag, title, detail, actions, color) =>
+        ui.row({ key: tag + "-" + key, w: "full", align: "center", wrap: true, gap: 14, pad: 16, radius: 12, fill: "surface-2" }, [
+          ui.col({ grow: 1, shrink: true, minW: 180, gap: 5 }, [
+            ui.row({ w: "full", gap: 9, align: "center" }, [
+              ...(color ? [ui.box({ w: 8, h: 8, radius: 4, fill: color })] : []),
+              ui.text(title, { size: 14, weight: "semibold", color: "text-strong", wrap: true, shrink: true }),
+            ]),
+            label(detail),
           ]),
-          label(item.folder),
-          ...(item.repository
-            ? [
-                label(
-                  `${item.repository.name} · ${item.repository.base} · ` +
-                    (item.repository.writable
-                      ? tr("Ветки и PR", "Branches & PRs")
-                      : tr("GitHub: чтение", "GitHub: read only")),
-                ),
-              ]
-            : item.matches?.length
-              ? [label(tr("Выберите репозиторий GitHub", "Select a GitHub repository"))]
-              : item.origin
-                ? [label(item.origin + tr(" · Не подключён к проекту", " · Not linked to project"))]
-                : []),
-          ...(project && item.binding
-            ? [
-                label(
-                  (item.write && project.write
-                    ? tr("Чтение и запись", "Read and write")
-                    : tr("Только чтение", "Read only")) +
-                    (!project.write && !item.write
-                      ? tr(
-                          ". Разрешите запись в CalmDev → Устройства → Настроить, сохраните и нажмите «Обновить».",
-                          ". Enable writing in CalmDev → Devices → Configure, save, then click Refresh.",
-                        )
-                      : item.count
-                        ? tr(
-                            ". При смене прав сеансы агентов этой папки закроются после подтверждения.",
-                            ". Changing access closes this folder’s agent sessions after confirmation.",
-                          )
-                        : ""),
-                ),
-              ]
-            : []),
-          row("controls", controls),
-        ]),
-      )
+          ...actions,
+        ])
+      const group = (...prefixes) => controls.filter((node) => prefixes.includes(node.group)).map((node) => node.control)
+      const repo = item.repository
+      const linked = project && item.binding
+      const access = item.write && project?.write ? tr("Чтение и запись", "Read and write") : tr("Только чтение", "Read only")
+      rows.push(card("folder",
+        (single ? project?.name || name : name + (project ? "  /  " + project.name : "")) + "  ·  " + state.text,
+        !single ? item.folder : !item.binding
+          ? tr("Выберите проект с задачами для этой папки. Первый доступ — только чтение.",
+               "Choose a project for this folder. New connections start read-only.")
+          : item.count ? tr("Завершите сеансы агентов, чтобы сменить проект.", "Close active agent sessions before switching projects.")
+          : tr("Задачи и база знаний для этой папки", "Tasks and documentation for this folder"),
+        group("cd-project"), state.color))
+      if (!item.binding) continue
+      if (repo || item.matches?.length || item.origin)
+        rows.push(card("git", repo?.name || tr("Репозиторий GitHub", "GitHub repository"),
+          repo ? repo.base + "  ·  " + (repo.writable ? tr("Ветки и PR", "Branches & PRs") : tr("Только чтение", "Read only"))
+            : item.origin || tr("Выберите репозиторий", "Choose a repository"), group("cd-repo")))
+      if (linked) rows.push(card("permissions", tr("Доступ агента", "Agent access") + "  ·  " + access,
+        !project.write && !item.write ? tr("Включите запись в CalmDev → Устройства, затем обновите подключение.", "Enable writing in CalmDev → Devices, then refresh.")
+          : item.count ? tr("При смене прав активные сеансы этой папки закроются после подтверждения.", "Changing access closes this folder’s active sessions after confirmation.")
+          : tr("Права действуют только для этой папки.", "These permissions apply only to this folder."),
+        group("cd-access", "cd-launch")))
+      rows.push(card("sync", tr("Синхронизация", "Sync"),
+        paused ? tr("Синхронизация приостановлена.", "Sync is paused.") :
+        item.count ? tr("Активных агентов: ", "Active agents: ") + item.count :
+          tr("Отвязка сохранит локальные файлы и задачи в CalmDev.", "Unlinking keeps local files and CalmDev tasks."),
+        group("cd-pause", "close-all", "unbind")))
+
     }
     return rows
   }
@@ -624,7 +615,11 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
     }
   }
   let lastVisit = 0
-  const render = () => {
+  let manageFolders = false
+  const render = (_, props) => {
+    const projectFolder = props?.projectFolder || _?.projectFolder
+    if (projectFolder && !Server.IsLocal())
+      return label(tr("Подключение доступно для локальных проектов.", "Connect a local project to use CalmDev."))
     if (lastVisit + 5000 < Date.now() && !working) {
       setTimeout(() => {
         reload()
@@ -638,14 +633,16 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
     }
     lastVisit = Date.now()
     const v = same(snapshot) ? view : {}
-    const state = connection(v)
-    const rows = [
+    const state = !pending && !statusError && v.connected
+      ? { color: "status-success", text: tr("Аккаунт подключён", "Account connected") }
+      : connection(v)
+    const rows = projectFolder && v.connected && !pending ? [] : [
       ui.row({ key: "cd-status", w: "full", align: "center", gap: 8 }, [
         ui.box({ w: 7, h: 7, radius: 4, fill: state.color || "icon-weak" }),
         ui.text(state.text, { size: 13, weight: "semibold", color: "text-strong", wrap: true, shrink: true }),
       ]),
     ]
-    const folder = scope().folder
+    const folder = projectFolder || scope().folder
     if (pending) {
       rows.push(
         label(
@@ -679,22 +676,34 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
             ),
           ),
         )
-      if (v.task)
+      const inChat = folder && scope().folder && folderKey(folder) === folderKey(scope().folder)
+      if (inChat && (projectFolder || manageFolders) && v.task)
         rows.push(
           row("task", [
             btn("cd-task", v.task, () => openTask(v.task)),
             btn("detach", tr("Отвязать", "Detach"), () => action("detach")),
           ]),
         )
-      if (v.active)
+      if (inChat && (projectFolder || manageFolders) && v.active)
         rows.push(
           row("close-options", [btn("close-one", tr("Завершить агента", "Close agent"), () => action("close"))]),
         )
-      rows.push(...folderRows(v, folder))
+      if (projectFolder) rows.push(...folderRows(v, folder, true))
+      else {
+        const count = v.bindings?.length || 0
+        rows.push(label(tr("Привязано папок: ", "Linked folders: ") + count + "  ·  " +
+          tr("Права и репозиторий можно изменить в настройках проекта → CalmDev.",
+             "Manage access and repositories in Project settings → CalmDev.")))
+
+        if (manageFolders) rows.push(...folderRows(v, folder))
+      }
       rows.push(
         row("account", [
+          ...(!projectFolder ? [btn("folder-list", manageFolders
+            ? tr("Скрыть папки", "Hide folders") : tr("Управление папками", "Manage folders"),
+            () => { manageFolders = !manageFolders; refresh() }, !manageFolders)] : []),
           btn("cd-refresh", tr("Обновить", "Refresh"), () => work(reload)),
-          btn("cd-logout", tr("Отключить аккаунт", "Disconnect account"), () => action("logout")),
+          ...(!projectFolder ? [btn("cd-logout", tr("Отключить аккаунт", "Disconnect account"), () => action("logout"))] : []),
         ]),
       )
     } else
@@ -706,7 +715,9 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
           btn("cd-refresh", tr("Обновить", "Refresh"), () => work(reload)),
         ]),
       )
-    if (notice && !setup) rows.push(label(notice))
+    if (notice && (!setup || projectFolder)) rows.push(label(notice))
+    if (projectFolder) return section("calmdev-mark", v.display || "CalmDev",
+      tr("Подключение проекта по MCP", "Project connection via MCP"), rows)
     const tg = setup
       ? [
           ...(notice ? [label(notice)] : []),
