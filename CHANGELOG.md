@@ -1,5 +1,11 @@
 # CalmCode releases
 
+## v2.6.12
+
+- Find CalmDev agent sessions under their project and search project memory.
+- Run approved workflow stages in sequence. Reviewers can inspect changes in the task worktree with read-only permissions.
+- Preview token totals and estimated session cost before submitting a task report to CalmDev. Usage appears in your personal analytics when available.
+
 ## v2.6.11
 
 - Browse five skills and two chat plugins in Settings → Extensions → Marketplace. Preview files, install or remove them locally.

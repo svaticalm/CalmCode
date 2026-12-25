@@ -500,6 +500,7 @@ export class Service {
         id: i.args?.id,
         text: i.args?.text,
         acceptance: i.args?.acceptance,
+        usage: event === "done" ? i.args?.usage : undefined,
         session: i.sid,
       })
     }

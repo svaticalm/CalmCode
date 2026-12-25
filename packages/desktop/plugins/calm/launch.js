@@ -11,8 +11,8 @@ module.exports = ({ ctx, Server, Dialog, rpc, current, tr, reload }) => {
     if (!r.ok) throw Error("HTTP " + r.status)
     return r.json?.data
   }
-  const send = (job, event, sid, text, acceptance) =>
-    rpc("run", { event, sid, folder: job.folder, binding: job.uid, args: { id: job.id, text, acceptance } })
+  const send = (job, event, sid, text, acceptance, usage) =>
+    rpc("run", { event, sid, folder: job.folder, binding: job.uid, args: { id: job.id, text, acceptance, usage } })
   const git = (job, event, stamp, text) =>
     rpc("run", { event, folder: job.folder, binding: job.uid, confirmed: true, args: { id: job.id, stamp, text } })
   const stop = async (sid) => local("POST", `/api/session/${sid}/interrupt`, {})
@@ -151,7 +151,25 @@ module.exports = ({ ctx, Server, Dialog, rpc, current, tr, reload }) => {
       (event === "done" && (!Array.isArray(report.acceptance) || !report.acceptance.some((x) => x.required === true)))
     )
       throw Error("Invalid acceptance report")
+    let usage
+    if (event === "done") {
+      try {
+        const session = await local("GET", `/api/session/${sid}`)
+        const t = session?.tokens
+        if (t) {
+          const values = [t.input, t.output, t.reasoning, t.cache?.read, t.cache?.write]
+          if (values.every((n) => Number.isSafeInteger(n) && n >= 0)) {
+            const tokens = values.reduce((a, b) => a + b, 0)
+            if (tokens) usage = { tokens, usd: session.cost > 0 ? session.cost : undefined }
+          }
+        }
+      } catch {
+        // Older local servers may not expose totals. Never block a report on usage.
+      }
+    }
     const preview = [
+      ...(usage ? [tr("В личную аналитику CalmDev · ", "For your private CalmDev analytics · ") +
+        usage.tokens + tr(" токенов", " tokens") + (usage.usd ? " · ~$" + usage.usd.toFixed(4) : "")] : []),
       report.text,
       ...(report.acceptance || []).map(
         (x) => `${x.required ? "* " : ""}${x.text} · ${x.method} · ${x.result}\n${x.evidence}`,
@@ -190,7 +208,7 @@ module.exports = ({ ctx, Server, Dialog, rpc, current, tr, reload }) => {
           evidence: "Publication not approved",
         })
     }
-    await send(job, publish ? event : "stopped", sid, report.text, report.acceptance)
+    await send(job, publish ? event : "stopped", sid, report.text, report.acceptance, publish ? usage : undefined)
     if (!publish || event === "done") saved.Set(null)
   }
   const tick = async (enabled) => {
