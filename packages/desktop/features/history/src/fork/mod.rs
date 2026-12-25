@@ -7,14 +7,12 @@
 //! prompt back in its composer ready to edit and send. One fork runs at a time (`machine.rs`).
 
 pub mod machine;
-
+pub mod checkpoints;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-
 use opencode_kit::client::{Ticket, TicketKind, Write};
 use opencode_kit::mention;
-
 use opencode_kit::model::{
     CompactionStatus, Message, OptParentId, OptTimestamp, SessionCold, SessionInfo, SessionOutcome,
     SharedStr, Transcript, intern_parent,
@@ -29,7 +27,6 @@ use rune::{Cx, El, Key, KeyEvent, LocalTime, TextEdit, Tx, WakeKey, row, text};
 use rune_theme_opencode::icons as ic;
 use session_view::palette::Pal;
 use session_view::style::UI;
-
 use crate::message_nav::jump::{
     COMPACT_STRIDE, TranscriptStamp, compact_listbox_scroll, compact_window, flush_compact_gap, transcript_stamp,
 };
@@ -76,6 +73,7 @@ pub enum ForkModal {
 #[derive(Default)]
 pub struct ForkState {
     pub modal: ForkModal,
+    checkpoints: Option<checkpoints::Panel>,
     pub search: TextEdit,
     /// The fork on its way (`machine.rs`, `session/fork-machine.ts`).
     pub(crate) machine: machine::Fork,
@@ -172,6 +170,10 @@ impl ForkState {
 
 /// Object-safe host boundary for forking a session from a user message and the `"Fork from message"` dialog.
 pub trait ForkHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback + opencode_kernel::AppOverlays {
+    fn checkpoint_host(&self) -> &dyn crate::rewind::RewindHost;
+    fn checkpoint_mut(&mut self) -> &mut dyn crate::rewind::RewindHost;
+    fn checkpoint_diff(&self, sid: &str, mid: &str) -> session_view::turn_diff::State<'_>;
+    fn checkpoint_running(&self, sid: &str) -> bool;
     fn fork(&self) -> &ForkState;
     fn fork_mut(&mut self) -> &mut ForkState;
 
@@ -421,6 +423,7 @@ pub fn open(host: &mut dyn ForkHost, tx: &mut Tx) -> bool {
     let return_focus = tx.focused().map(str::to_owned);
     {
         let f = host.fork_mut();
+        f.checkpoints = None;
         f.clear_cache();
         f.search = TextEdit::new("");
         f.search.focused = true;
@@ -451,6 +454,7 @@ pub fn close(host: &mut dyn ForkHost, restore_focus: bool) {
         if matches!(f.machine.state, machine::State::Forking { surface: Surface::Dialog, .. }) {
             drop(f.machine.step(Event::Left));
         }
+        f.checkpoints = None;
         f.modal = ForkModal::Closed;
         f.clear_cache();
         f.search.focused = false;
@@ -545,6 +549,7 @@ pub fn filtered(host: &dyn ForkHost) -> Vec<ForkableMessage> { cached_filtered(h
 
 /// Key handler while the Fork dialog is open: Escape closes, arrows cycle rows, Enter forks.
 pub fn key(host: &mut dyn ForkHost, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if host.fork().checkpoints.is_some() { return checkpoints::key_event(host, ev, tx); }
     if !host.fork().is_open() || host.fork().search.is_composing() {
         return false;
     }
@@ -670,8 +675,6 @@ fn short_time(id: &str, sys_locale: usize) -> String {
         .unwrap_or_default()
 }
 
-// --- Thin non-generic callback helpers invoked by `view` ---
-
 fn set_modal_active(host: &mut dyn ForkHost, next: Option<String>) {
     match &mut host.fork_mut().modal {
         ForkModal::Open { active, .. } => *active = next,
@@ -729,10 +732,9 @@ fn row_shell(p: &Pal, item: &ForkableMessage, is_active: bool, is_pending: bool,
         .children(trailing)
 }
 
-/// Desktop's `DialogFork` (`fork-dialog.tsx`, `search-list.css:243-289`) in
-/// `<Dialog size="large" fit>`: large on bg-base with `--v2-elevation-overlay` and 12 pt corners,
-/// as tall as its rows up to the size's height, growing down from its top edge.
+/// Shared session history overlay.
 pub fn view<H: ForkHost + 'static>(s: &H, p: &Pal, cx: &Cx<H>) -> [El; 2] {
+    if let Some(panel) = &s.fork().checkpoints { return checkpoints::render(s, p, cx, panel); }
     let host: &dyn ForkHost = s;
     let win = dialog_window(cx, host.zoom());
     let size = DialogSize::Large;

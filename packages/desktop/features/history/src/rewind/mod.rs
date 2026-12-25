@@ -111,6 +111,7 @@ impl RewindState {
 /// Object-safe host boundary for session timeline Rewind (`/undo`, `/redo`, `"Reverted"` toast,
 /// staged revert commits, and user/assistant message actions menus).
 pub trait RewindHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback {
+    fn checkpoints(&mut self, sid: &str, point: Option<&str>, tx: &mut Tx);
     fn rewind(&self) -> &RewindState;
     fn rewind_mut(&mut self) -> &mut RewindState;
     fn session(&self, session: &str) -> Option<&SessionInfo>;
@@ -669,7 +670,7 @@ pub fn message_items(host: &dyn RewindHost, session: &str, mid: &str, mut menu: 
     } else {
         Item::new("revert", opencode_i18n::t!("ui.message.revertMessage")).icon(&ic::RESET).enabled(!busy)
     };
-    Some(menu.separator().item(revert))
+    Some(menu.separator().item(Item::new("checkpoints", crate::fork::checkpoints::title()).icon(&ic::RESET).enabled(!busy)).item(revert))
 }
 
 /// Runs message item `id` ([`message_items`]) on message `mid`.
@@ -682,12 +683,8 @@ pub fn run_message_item(host: &mut dyn RewindHost, sid: &str, mid: &str, id: &st
             }
         }
         "fork" => host.fork_from_message(sid, mid, tx),
-        "revert" => {
-            // The menu closes in its frame, but the rows it reverts leave on their own exits, as
-            // a revert from anywhere else does.
-            tx.animated();
-            rewind_to(host, sid, mid, tx);
-        }
+        "checkpoints" => host.checkpoints(sid, None, tx),
+        "revert" => host.checkpoints(sid, Some(mid), tx),
         "delete" => host.withdraw_pending(sid, mid, tx),
         _ => {}
     }

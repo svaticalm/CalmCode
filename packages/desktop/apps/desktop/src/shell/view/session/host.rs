@@ -703,7 +703,22 @@ impl session_view::TimelineHost for App {
     }
     fn user_status(&self, p: &palette::Pal, id: &str) -> Option<rune::El> {
         let _paused = rune::tracked::Paused::new();
-        send_failed::footer(self, p, id)
+        if let Some(error) = send_failed::footer(self, p, id) { return Some(error); }
+        let sid = opencode_kernel::AppEnv::active_session_id(self)?;
+        if !self.inbox_for(sid)?.steering().any(|item| item.id == id) { return None; }
+        let (sid,mid) = (sid.to_owned(),id.to_owned());
+        let label = if opencode_i18n::locale().id()=="ru" { "Отозвать сообщение" } else { "Withdraw message" };
+        let cancel = rune::row().key("withdraw-pending").role("button").label(label)
+            .w(22.0).h(20.0).radius(5.0).center_y().justify_center().hover(p.hover)
+            .child(rune::icon(&rune_theme_opencode::icons::CIRCLE_XMARK,14.0).color(p.text))
+            .on_press(move |s:&mut App,tx:&mut rune::Tx| {
+                if s.inbox_for(&sid).is_some_and(|i|i.steering().any(|m|m.id==mid)) {
+                    s.withdraw(&sid,&mid,tx);
+                }
+            });
+        Some(rune::row().key("pending-actions").center_y().gap(6.0)
+            .child(rune::text(opencode_i18n::t!("ui.message.pending")).font(opencode_ui::style::UI_SMALL).color(p.muted))
+            .child(cancel))
     }
     fn user_status_version(&self, id: &str) -> u64 {
         state::user_status_version(self, id)

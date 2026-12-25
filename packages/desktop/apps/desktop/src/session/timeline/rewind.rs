@@ -119,6 +119,9 @@ pub fn landed(s: &mut App, ty: &str, data: &Value, sid: &str) -> Option<Option<S
 }
 
 impl RewindHost for App {
+    fn checkpoints(&mut self, sid: &str, point: Option<&str>, tx: &mut Tx) {
+        opencode_feature_history::fork::checkpoints::open_panel(self, sid, point, tx);
+    }
     fn assistive(&self) -> bool { crate::speech::listening(self) }
     fn rewind(&self) -> &RewindState { self.kernel.slots.get(&REWIND) }
     fn rewind_mut(&mut self) -> &mut RewindState { self.kernel.slots.get_mut(&REWIND) }

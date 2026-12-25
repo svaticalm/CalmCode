@@ -7,7 +7,7 @@ use rune_register::register;
 use crate::stories::{ROW_KNOBS, STORY_LIST, Story, Trigger, replay, session_view, sid, stage, ticking_view};
 use crate::{App, status_toast};
 
-const REWIND_VARIANTS: &[(&str, usize)] = &[("Rewound", 0), ("Message menu", 1)];
+const REWIND_VARIANTS: &[(&str, usize)] = &[("Rewound", 0), ("Message menu", 1), ("Checkpoints", 2), ("Restore preview", 3)];
 const FORK_VARIANTS: &[(&str, usize)] = &[("Dialog", 0), ("Forked session", 1)];
 
 const REWIND_KEYS: &[Trigger] = &[
@@ -30,6 +30,10 @@ fn rewind_open(s: &mut App, tx: &mut Play<App>) {
     let id = sid(s);
     s.set_session_revert(&id, None);
     match *s.fixture_run.variant {
+        2 | 3 => {
+            let mid = (*s.fixture_run.variant == 3).then(|| s.visible_user_ids(&id).pop()).flatten();
+            opencode_feature_history::fork::checkpoints::open_panel(s, &id, mid.as_deref(), tx);
+        }
         1 => {
             if let Some(last) = s.visible_user_ids(&id).pop() {
                 tx.instant();

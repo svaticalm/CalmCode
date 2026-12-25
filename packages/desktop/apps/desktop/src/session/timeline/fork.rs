@@ -50,6 +50,13 @@ pub fn settled(s: &mut App, attempt: u32, result: Result<Option<SessionInfo>, Wi
 }
 
 impl ForkHost for App {
+    fn checkpoint_host(&self) -> &dyn opencode_feature_history::rewind::RewindHost { self }
+    fn checkpoint_mut(&mut self) -> &mut dyn opencode_feature_history::rewind::RewindHost { self }
+    fn checkpoint_diff(&self, sid: &str, mid: &str) -> session_view::turn_diff::State<'_> {
+        self.turn_diffs.view(sid,mid)
+    }
+    fn checkpoint_running(&self, sid: &str) -> bool { self.running.contains(sid) }
+
     fn fork(&self) -> &ForkState {
         self.kernel.slots.get(&FORK)
     }
