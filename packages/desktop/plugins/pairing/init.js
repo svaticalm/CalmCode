@@ -12,7 +12,12 @@ function getControllerModule() {
     return _controller || (_controller = require("./controller.js"));
 }
 
+// Hide settings, search entries and /pair together. Keep the background service independent.
+const showPairing = false;
+
 module.exports = plugin.defineWindow((ctx) => {
+    if (!showPairing) return;
+
     const I18n = ctx.GetService("I18n");
     const Dialog = ctx.GetService("Dialog");
     const Layout = ctx.GetService("Layout");

@@ -615,8 +615,14 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
     }
   }
   let lastVisit = 0
+  let market
   let manageFolders = false
   const render = (_, props) => {
+    const query = props?.marketQuery ?? _?.marketQuery
+    if (typeof query === "string") {
+      if (!market) market = require("./market")({ ctx, tr, rpc, Dialog, refresh })
+      return market(query)
+    }
     const projectFolder = props?.projectFolder || _?.projectFolder
     if (projectFolder && !Server.IsLocal())
       return label(tr("Подключение доступно для локальных проектов.", "Connect a local project to use CalmDev."))

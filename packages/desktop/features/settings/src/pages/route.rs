@@ -137,7 +137,9 @@ impl Page {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ExtensionsTab {
-    #[default]
+    #[cfg_attr(not(target_arch = "wasm32"), default)]
+    Market,
+    #[cfg_attr(target_arch = "wasm32", default)]
     Mcps,
     Plugins,
     Skills,

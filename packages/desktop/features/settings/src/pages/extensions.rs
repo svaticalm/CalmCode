@@ -271,14 +271,17 @@ fn extensions_page_frame(
         .role("tabpanel")
         .labelled_by(format!("settings-extensions-tab-{tab_id}"))
         .w_full()
-        .child(col().w_full().pt(24.0).gap(16.0).child(heading).children(content))
+        .child(col().w_full().pt(24.0).gap(16.0).children((tab_id != "market").then_some(heading)).children(content))
         .children(extra.map(|e| e.mt(32.0)));
     let body = col()
         .key("settings-extensions")
         .w_full()
         .child(tabs_el)
         .child(panel);
-    page_shell(p, "settings-extensions-page", header_with_actions(p, t!("settings.tab.extensions"), t!("settings.extensions.description"), switcher), body)
+    page_shell(p, "settings-extensions-page", header_with_actions(p, t!("settings.tab.extensions"), if tab_id == "market" {
+        if opencode_i18n::locale().id() == "ru" { "Скиллы и плагины для локальных проектов CalmCode" }
+        else { "Skills and plugins for local CalmCode projects" }
+    } else { t!("settings.extensions.description") }, switcher), body)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -414,12 +417,22 @@ pub(crate) fn view_any<H: 'static>(host: &dyn Any, p: &Pal) -> El {
 fn view_inner(s: &dyn SettingsHost, ops: &dyn ExtensionsOps, p: &Pal) -> El {
     let tab = s.settings_pages().tab;
     let (link, content) = match tab {
+        ExtensionsTab::Market => {
+            let query = s.settings_pages().extensions.query.text.trim();
+            let key = format!("calm-market:{query}");
+            let body = s.plugin_page_view(p, &key).map(|(_, _, body, _)| body).unwrap_or_else(|| {
+                text(if opencode_i18n::locale().id() == "ru" { "Включите плагин CalmCode на вкладке «Плагины»." }
+                    else { "Enable CalmCode on the Plugins tab." }).font(BODY).color(p.muted)
+            });
+            (rune::el(), vec![body])
+        }
         ExtensionsTab::Mcps => (manage(p), mcps(s, ops, p)),
         ExtensionsTab::Plugins => (plugins_header_actions(s, ops, p), plugins_body(s, ops, p)),
         ExtensionsTab::Skills => (ops.skills_link(p), skills_body(s, ops, p)),
     };
     let extra = (tab == ExtensionsTab::Plugins).then(|| s.plugin_extensions_section(p)).flatten();
     let tab_id = match tab {
+        ExtensionsTab::Market => "market",
         ExtensionsTab::Mcps => "mcps",
         ExtensionsTab::Plugins => "plugins",
         ExtensionsTab::Skills => "skills",
@@ -430,7 +443,7 @@ fn view_inner(s: &dyn SettingsHost, ops: &dyn ExtensionsOps, p: &Pal) -> El {
     }
     extensions_page_frame(
         p,
-        ops.switcher(p),
+        if tab == ExtensionsTab::Market { None } else { ops.switcher(p) },
         col().w_full().gap(14.0).child(tabs(p, ops, tab)).child(ops.search(p)),
         tab_id,
         link,
@@ -488,12 +501,14 @@ fn tab_pill_face(p: &Pal, id: &'static str, label: &'static str, picked: bool) -
 
 #[inline(never)]
 fn tabs_bar(pills: Vec<El>) -> El {
-    row().key("settings-extensions-tabs").role("tablist").label_static(t!("settings.tab.extensions")).focus_group().w_full().max_w(280.0).gap(6.0).pb(8.0).children(pills)
+    row().key("settings-extensions-tabs").role("tablist").label_static(t!("settings.tab.extensions")).focus_group().w_full().flex_wrap().gap(6.0).pb(8.0).children(pills)
 }
 
 /// Pill tabs (`tabs-v2` pill in `.settings-subtabs`).
 fn tabs(p: &Pal, ops: &dyn ExtensionsOps, on: ExtensionsTab) -> El {
     let pills = [
+        #[cfg(not(target_arch = "wasm32"))]
+        (ExtensionsTab::Market, "market", if opencode_i18n::locale().id() == "ru" { "Каталог" } else { "Marketplace" }),
         (ExtensionsTab::Mcps, "mcps", t!("settings.extensions.tab.mcps")),
         (ExtensionsTab::Plugins, "plugins", t!("settings.extensions.tab.plugins")),
         (ExtensionsTab::Skills, "skills", t!("settings.extensions.tab.skills")),

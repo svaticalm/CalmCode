@@ -1,5 +1,11 @@
 # CalmCode releases
 
+## v2.6.11
+
+- Browse five skills and two chat plugins in Settings → Extensions → Marketplace. Preview files, install or remove them locally.
+- Guard against stale texture ranges during frame reuse and repaint verification.
+- Hide Pairing in Settings and the command palette while preserving saved preferences.
+
 ## v2.6.10
 
 - Open Project settings → CalmDev to link a folder, select its repository and manage agent permissions and sync.

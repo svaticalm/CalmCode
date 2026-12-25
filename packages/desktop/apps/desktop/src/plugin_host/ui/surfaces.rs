@@ -647,8 +647,17 @@ fn page_error_card(p: &Pal, id: &str, name: &str, why: Option<&str>) -> El {
 pub fn settings_page(app: &App, p: &Pal, key: &str) -> Option<(String, String, El)> {
     // Route the selected settings folder independently of the active chat.
     let folder = key.strip_prefix("calm-project:");
-    let (i, _, spec, f) = own_page(app, if folder.is_some() { "calm.integrations" } else { key })?;
+    let market = key.strip_prefix("calm-market:");
+    let (i, _, spec, f) = own_page(app, if folder.is_some() || market.is_some() { "calm.integrations" } else { key })?;
     let body = match f.as_ref() {
+        Some(f) if market.is_some() => {
+            let query = market.unwrap_or_default();
+            let mut h = std::hash::DefaultHasher::new();
+            query.hash(&mut h);
+            render_lazy(app, p, i, "page:calm-market", f, h.finish(), || {
+                map([("marketQuery", Data::String(query.to_owned()))])
+            })
+        }
         Some(f) if folder.is_some() => {
             let dir = folder.unwrap_or_default();
             let mut h = std::hash::DefaultHasher::new();

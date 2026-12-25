@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline"
 import { join } from "node:path"
+import { catalog } from "./catalog"
 import { Service, problem, type Input } from "./service"
 
 const root = process.env.LOCALAPPDATA
@@ -21,6 +22,7 @@ input.on("line", async (line) => {
   try {
     const req: Input = JSON.parse(line)
     const result =
+      ["catalog", "catalogInstall", "catalogRemove"].includes(req.action) ? catalog(req) :
       req.action === "login"
         ? await service.login((device) => send({ device }), controller.signal)
         : await service.run(req)

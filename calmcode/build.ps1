@@ -52,7 +52,13 @@ try {
         git -C $rune.FullName apply $ranges
         cargo clean -p rune-runtime-paint --profile dev-fast
     }
-    git -C $rune.FullName apply --reverse --check $ranges
+    $resources = Join-Path $PSScriptRoot 'rune-retained-resources.patch'
+    if (!(Select-String -Quiet -SimpleMatch 'fn retained_resources_valid' -Path $slices)) {
+        git -C $rune.FullName apply --reverse --check $ranges
+        git -C $rune.FullName apply $resources
+        cargo clean -p rune-runtime-paint --profile dev-fast
+    }
+    git -C $rune.FullName apply --reverse --check $resources
     cargo build --locked -p opencode-desktop --profile dev-fast --no-default-features --features knobs
     $output = Join-Path $BuildRoot ('CalmCode-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
     New-Item -ItemType Directory -Path $output | Out-Null

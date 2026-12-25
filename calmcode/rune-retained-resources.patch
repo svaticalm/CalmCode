@@ -1,0 +1,58 @@
+--- a/crates/rune-runtime-paint/src/runtime/paint/keep/slices.rs
++++ b/crates/rune-runtime-paint/src/runtime/paint/keep/slices.rs
+@@ -30,13 +30,24 @@
+     a[0] as usize..a[1] as usize
+ }
+ 
++/// The range table and texture streams can be replaced independently on a bank swap.
++/// Validate the packed offset before resolving even the first optional range.
++#[inline]
++pub(crate) fn retained_resources_valid(rec: PaintRec, extras: &[[u32; 2]], pages: usize, images: usize) -> bool {
++    let count = rec.range_mask.count_ones() as usize;
++    if count != 0 && rec.extra_base() as usize + count > extras.len() { return false; }
++    let fits = |[start, end]: [u32; 2], len: usize| start <= end && end as usize <= len;
++    fits(rec.pages(extras), pages) && fits(rec.images(extras), images)
++}
++
+ /// Retained records can outlive their base streams. Treat any stale span as a
+ /// cache miss, including empty ranges whose start lies beyond the current end.
+ #[inline]
+ pub(crate) fn previous_ranges_valid(k: &PaintKeep, was: PaintRec) -> bool {
+     let ex = &k.prev_rec_extras;
+     let valid = |[start, end]: [u32; 2], len: usize| start <= end && end as usize <= len;
+-    valid(was.inst(ex), k.instances.len())
++    retained_resources_valid(was, ex, k.prev_pages.len(), k.prev_images.len())
++        && valid(was.inst(ex), k.instances.len())
+         && valid(was.hits(ex), k.hits.len())
+         && valid(was.wheel(ex), k.wheel.len())
+         && valid(was.overlay(ex), k.overlay.len())
+--- a/crates/rune-runtime-paint/src/runtime/paint/keep_scan/records.rs
++++ b/crates/rune-runtime-paint/src/runtime/paint/keep_scan/records.rs
+@@ -280,6 +280,10 @@
+         let o = k.verify[r] as usize;
+         let Some(&old) = k.prev.get(o) else { return };
+         if !crate::runtime::paint::keep::slices::previous_ranges_valid(k, old) { return; }
++        let Some(&current) = k.recs.get(r) else { return };
++        if !crate::runtime::paint::keep::slices::retained_resources_valid(
++            current, &k.rec_extras, k.pages.len(), k.images.len()
++        ) { return; }
+         if let Some(plan) = self.paint.keep.or_init().verify_shift[r] {
+             shift::check_shifted(self, r, o, plan);
+             return;
+@@ -325,9 +329,14 @@
+         let k = self.paint.keep.or_init();
+         if self.track_marks && self.marks.get(range(now.inst(&k.rec_extras))) != prev_paint_slices(&self.paint, was).marks { differ.push("marks"); }
+         if now.glyphs(&k.rec_extras) != was.glyphs(&k.prev_rec_extras) { differ.push("glyph count"); }
+-        if k.pages[range(now.pages(&k.rec_extras))] != k.prev_pages[range(was.pages(&k.prev_rec_extras))] { differ.push("atlas pages"); }
++        // A stale snapshot cannot be compared. Keep the newly painted output.
++        let (Some(pages), Some(prev_pages)) = (k.pages.get(range(now.pages(&k.rec_extras))),
++            k.prev_pages.get(range(was.pages(&k.prev_rec_extras)))) else { return };
++        if pages != prev_pages { differ.push("atlas pages"); }
+         let was_images = was.images(&k.prev_rec_extras);
+-        if k.images[range(now.images(&k.rec_extras))] != k.prev_images[range(was_images)] { differ.push("held images"); }
++        let (Some(images), Some(prev_images)) = (k.images.get(range(now.images(&k.rec_extras))),
++            k.prev_images.get(range(was_images))) else { return };
++        if images != prev_images { differ.push("held images"); }
+         if !differ.is_empty() && !(allow_image_race && self.held_images_raced(was_images, differ)) {
+             let path = self.tree.node(r).path.as_str();
+             self.paint.keep.or_insert().record_mismatch(shifted, path, differ);
