@@ -301,7 +301,8 @@ fn render_session_row(
     let h = design.height();
     let row_el = with_prefixed_key("nav-row-", sr.uid(), |row_key| {
         rune::memo(row_key, row_ver, || {
-            let title = crate::tabs::tab_title(&info.title);
+            let linked = super::view_model::agent_title(&info.title).filter(|_| under_project);
+            let title = crate::tabs::tab_title(linked.unwrap_or(&info.title));
             // Reserve the trailing slot beside the status column; the title stays at its
             // usual depth when the last running subagent disappears.
             let end_pad = ROW_END_PAD + if sr.subagents.is_some() { TOGGLE_SIZE + 4.0 } else { 0.0 };
@@ -429,7 +430,7 @@ fn render_session_row(
                 .position_in_set(pos, size)
                 .w_full()
                 .min_h(h)
-                .pl(row_start(nesting, sr.depth))
+                .pl(row_start(nesting, sr.depth) + if linked.is_some() { 22.0 } else { 0.0 })
                 .pr(end_pad)
                 .pt(if stacked { 6.0 } else { 0.0 })
                 .pb(if stacked { design.pad_bottom() } else { 0.0 })

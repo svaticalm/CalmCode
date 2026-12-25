@@ -452,12 +452,12 @@ pub fn view(s: &App, p: &Pal) -> El {
                 );
                 blocks = blocks.child(proj_hdr.child(section_head::project_add(p)).pr(pad_end));
             }
-            if projects_collapsed && matches!(section.heading, Some(SectionHeading::Project { .. })) {
+            if projects_collapsed && matches!(section.heading, Some(SectionHeading::Project { .. } | SectionHeading::Agents)) {
                 i = sec_end;
                 continue;
             }
             let is_first = first_block || after_projects_hdr;
-            let above = if after_projects_hdr {
+            let above = if after_projects_hdr || matches!(section.heading, Some(SectionHeading::Agents)) {
                 ROW_GAP
             } else if first_block {
                 0.0
@@ -465,7 +465,7 @@ pub fn view(s: &App, p: &Pal) -> El {
                 section_head::GROUP_GAP
             };
             first_block = false;
-            let under_project = matches!(section.heading, Some(SectionHeading::Project { .. }));
+            let under_project = matches!(section.heading, Some(SectionHeading::Project { .. } | SectionHeading::Agents));
             let under_server = matches!(section.heading, Some(SectionHeading::Server { .. }));
             let design = Design::of(shown, under_project, under_server);
             let header_h = section_header_height(section);
@@ -561,7 +561,7 @@ pub fn view(s: &App, p: &Pal) -> El {
                 rows.push(crate::view::sidebar::sections::band_spacer(format!("nav-gap-{}-{from}", section.id), run));
             }
             let rows = (!rows.is_empty()).then_some(rows);
-            let rail = matches!(section.heading, Some(SectionHeading::Project { .. } | SectionHeading::Server { .. }))
+            let rail = matches!(section.heading, Some(SectionHeading::Project { .. } | SectionHeading::Agents | SectionHeading::Server { .. }))
                 .then_some(p.border_muted);
             let block = crate::view::sidebar::sections::section_block(s, &section.id, above, header, rows, false, 0.0, rail, virtual_band);
             blocks = blocks.child(match section.heading {
@@ -696,9 +696,9 @@ fn project_group_spans(s: &App) -> Vec<(String, [f32; 2])> {
             i = sec_end;
             continue;
         }
-        let above = if first_block { 0.0 } else { section_head::GROUP_GAP };
+        let above = if first_block { 0.0 } else if matches!(section.heading, Some(SectionHeading::Agents)) { ROW_GAP } else { section_head::GROUP_GAP };
         first_block = false;
-        let under_project = matches!(section.heading, Some(SectionHeading::Project { .. }));
+        let under_project = matches!(section.heading, Some(SectionHeading::Project { .. } | SectionHeading::Agents));
         let under_server = matches!(section.heading, Some(SectionHeading::Server { .. }));
         let design = Design::of(shown, under_project, under_server);
         let header_h = section_header_height(section);
@@ -718,7 +718,7 @@ fn project_group_spans(s: &App) -> Vec<(String, [f32; 2])> {
                 }
             }
         }
-        if under_project {
+        if matches!(section.heading, Some(SectionHeading::Project { .. })) {
             out.push((section.id.clone(), [sec_top, sec_h]));
         }
         y = sec_top + sec_h;

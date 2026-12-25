@@ -968,7 +968,7 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog, Sessions, Serve
   ctx.AddMcpTool({
     name: "calmdev_tools",
     description:
-      "Discover the current project's CalmDev MCP tools and linked task. Call this first for CalmDev tasks, then use calmdev_call. " +
+      "Discover the current project's CalmDev MCP tools and linked task. Call this first for CalmDev tasks. Read linkedTask memory before editing, or use calmdev_call for context and search_memory by file or topic. " +
       untrusted,
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: (_, c) =>

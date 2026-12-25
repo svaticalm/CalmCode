@@ -50,7 +50,7 @@ const seconds = () => Math.floor(Date.now() / 1000)
 const fail = (status: number, reason: string): never => {
   throw new CalmDevError(status, reason)
 }
-const reads = new Set(["context", "search", "notifications", "github", "materials", "get", "list", "members", "me"])
+const reads = new Set(["context", "search_memory", "search", "notifications", "github", "materials", "get", "list", "members", "me"])
 export function problem(e: unknown) {
   if (e instanceof CalmDevError) {
     if (

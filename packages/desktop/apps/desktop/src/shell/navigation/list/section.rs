@@ -26,6 +26,7 @@ fn section_title(heading: &SectionHeading) -> String {
         SectionHeading::Project { name, .. } if name.is_empty() => t!("navigation.section.noProject").to_owned(),
         SectionHeading::Project { name, .. } | SectionHeading::Server { name } | SectionHeading::User { name, .. } => name.clone(),
         SectionHeading::Running => t!("navigation.section.running").to_owned(),
+        SectionHeading::Agents => if opencode_i18n::locale().id() == "ru" { "Агенты" } else { "Agents" }.to_owned(),
         SectionHeading::Hidden => t!("rune.navigation.section.hidden").to_owned(),
     }
 }
@@ -113,6 +114,7 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
             SectionHeading::Server { name } => (3u8, name.as_str()).hash(&mut h),
             SectionHeading::User { id, name } => (4u8, id.as_str(), name.as_str()).hash(&mut h),
             SectionHeading::Running => 5u8.hash(&mut h),
+            SectionHeading::Agents => 7u8.hash(&mut h),
             SectionHeading::Hidden => 6u8.hash(&mut h),
             SectionHeading::Date(d) => (7u8, d.id()).hash(&mut h),
         }
@@ -196,7 +198,7 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
                 .w_full()
                 .h(if tray { 32.0 } else { section_head::H })
                 // The tray spans the sidebar's full width, so its header adds back the sidebar's insets.
-                .pl(section_head::PAD_START + if tray { crate::view::sidebar::INSET_START } else { 0.0 })
+                .pl(section_head::PAD_START + if matches!(heading, SectionHeading::Agents) { 22.0 } else if tray { crate::view::sidebar::INSET_START } else { 0.0 })
                 .gap(section_head::GAP)
                 .center_y()
                 .radius(if tray { 0.0 } else { section_head::RADIUS }),

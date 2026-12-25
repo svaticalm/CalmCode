@@ -19,6 +19,14 @@ use dates::date_sectioner;
 use family::{family_requests, resolve_ancestors};
 use sections::finish;
 
+/// Display grouping only. Never use session titles for permissions or routing.
+pub(super) fn agent_title(title: &str) -> Option<&str> {
+    let short = title.strip_prefix("CalmDev · ")?;
+    let (task, _) = short.split_once(" · ")?;
+    let (code, number) = task.rsplit_once('-')?;
+    (!code.is_empty() && number.parse::<u64>().is_ok()).then_some(short)
+}
+
 /// Group by Project's group of sessions in no project.
 pub(crate) const NO_PROJECT: &str = "project:none";
 
@@ -298,7 +306,9 @@ pub fn project(input: &ViewInput, settings: &NavigationSettings, prev: Option<&L
     let mut body_sessions: Vec<usize> = Vec::with_capacity(placed.len());
     let mut shelf_list: Vec<usize> = Vec::new();
     for &idx in &placed {
-        if settings.running_tray() && status_of(idx, &input.sessions[idx]) == Status::Working {
+        let linked = matches!(settings.group_by.effective(input.servers.len()), GroupBy::Project)
+            && input.sessions[idx].project_id.is_some() && agent_title(&input.sessions[idx].title).is_some();
+        if settings.running_tray() && !linked && status_of(idx, &input.sessions[idx]) == Status::Working {
             shelf_list.push(idx);
         } else {
             body_sessions.push(idx);
@@ -429,11 +439,24 @@ pub fn project(input: &ViewInput, settings: &NavigationSettings, prev: Option<&L
                     .then_with(|| a.0.cmp(&b.0))
             });
             for (id, b) in ordered {
-                let heading = SectionHeading::Project { server: b.server, project_id: b.project_id, name: b.name, shelf: b.shelf };
-                specs.push(Spec::sessions(id, SectionKind::Group, Some(heading), build_entries(b.list, &|a,b| {
+                let (agents, ordinary): (Vec<_>, Vec<_>) = b.list.into_iter().partition(|&i|
+                    b.project_id.is_some() && agent_title(&input.sessions[i].title).is_some());
+                let expanded = !input.collapsed.contains(&id);
+                let child = format!("calm-agents:{id}");
+                let shelf = if agents.is_empty() { b.shelf } else { None };
+                let heading = SectionHeading::Project { server: b.server, project_id: b.project_id, name: b.name, shelf };
+                let by_pin = |a: &usize,b: &usize| {
                     let pinned = |i: usize| settings.calm_sessions.contains(&*input.sessions[i].key);
                     pinned(*b).cmp(&pinned(*a)).then_with(|| cmp_recent(a,b))
-                })));
+                };
+                let mut roots = ordinary;
+                if !expanded {
+                    roots.extend(agents.iter().copied());
+                }
+                specs.push(Spec::sessions(id, SectionKind::Group, Some(heading), build_entries(roots, &by_pin)));
+                if expanded && !agents.is_empty() {
+                    specs.push(Spec::sessions(child, SectionKind::Group, Some(SectionHeading::Agents), build_entries(agents, &by_pin)));
+                }
             }
         }
         GroupBy::Server => {
