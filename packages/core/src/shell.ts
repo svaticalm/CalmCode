@@ -1,6 +1,7 @@
 export * as Shell from "./shell.js"
 
 import path from "path"
+import * as SessionArtifacts from "./session-artifacts.js"
 import {
   Context,
   Deferred,
@@ -234,9 +235,15 @@ export const cleanup = Effect.fn("Shell.cleanup")(function* () {
     { concurrency: 8 },
   )
   // Never starts the daemon. A running command keeps its file; a finished one whose file expired is forgotten below.
-  const processes = new Map(
-    (yield* pty.listPipes().pipe(Effect.orElseSucceed(() => []))).map((process) => [process.outputPath, process]),
-  )
+  const pipes = yield* pty.listPipes().pipe(Effect.orElseSucceed(() => undefined))
+  const processes = new Map((pipes ?? []).map((process) => [process.outputPath, process]))
+  const running: string[] = []
+  for (const pipe of processes.values()) {
+    if (pipe.lifecycle.status !== "running") continue
+    const stored = Option.getOrUndefined(decodeStored(pipe.metadata))
+    if (stored?.toolCall) running.push(stored.toolCall.sessionID)
+  }
+  if (pipes) yield* Effect.tryPromise(() => SessionArtifacts.sweep(global.data, running)).pipe(Effect.ignore)
   yield* FileRetention.cleanup(
     fs,
     files.flat().filter((file) => processes.get(file)?.lifecycle.status !== "running"),
@@ -351,6 +358,7 @@ const makeRunPool = <E, Extra = {}>(options: {
     if (index !== -1) exitOrder.splice(index, 1)
     if (!run) return
     runs.delete(id)
+    SessionArtifacts.finish(id)
     if (run.timeoutFiber) yield* Fiber.interrupt(run.timeoutFiber)
     if (run.stopping) yield* Fiber.interrupt(run.stopping)
     // For persistent hosts, stop waiting first so forgetting the process is not mistaken for losing it.
@@ -388,6 +396,7 @@ const makeRunPool = <E, Extra = {}>(options: {
   ) {
     const id = run.info.id
     if (runs.get(id) !== run) return
+    SessionArtifacts.finish(id)
     run.info = produce(run.info, (draft) => {
       draft.status = outcome.status
       if (outcome.exit !== undefined) draft.exit = outcome.exit
@@ -978,6 +987,18 @@ const layer = () =>
         }
         yield* annotate(info)
 
+        const owner = input.toolCall?.sessionID
+        if (target.local && owner) {
+          const tmp = yield* Effect.tryPromise(() => SessionArtifacts.prepare(global.data, owner, id)).pipe(
+            Effect.orElseSucceed(() => undefined),
+          )
+          if (tmp) {
+            for (const k of Object.keys(invocation.env)) {
+              if (["TMPDIR", "TEMP", "TMP"].includes(k.toUpperCase())) delete invocation.env[k]
+            }
+            Object.assign(invocation.env, { CALMCODE_SCRATCH: tmp, TMPDIR: tmp, TEMP: tmp, TMP: tmp })
+          }
+        }
         const baseInput: RunCreateInput = {
           info,
           args,
@@ -1002,10 +1023,13 @@ const layer = () =>
               "PersistentPty.RequestError": (cause) =>
                 Effect.fail(new AppProcess.AppProcessError({ command: invocation.command, cause })),
             }),
+            Effect.onError(() => Effect.sync(() => SessionArtifacts.finish(id))),
           )
         }
 
-        return yield* spawned.runs.create({ ...baseInput, target })
+        return yield* spawned.runs.create({ ...baseInput, target }).pipe(
+          Effect.onError(() => Effect.sync(() => SessionArtifacts.finish(id))),
+        )
       })
 
       return Service.of({

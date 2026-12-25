@@ -411,3 +411,31 @@ it.live("saves a release interrupted while it stores, so a restart does not keep
     )
   }),
 )
+
+it.live("routes agent temp files to a session-specific directory", () =>
+  Effect.gen(function* () {
+    const env = yield* daemonShells()
+    yield* env.withShell(env.directory, (shell) =>
+      Effect.gen(function* () {
+        for (const sessionID of ["first", "first", "second"]) {
+          const info = yield* shell.create({
+            shell: "/bin/sh",
+            command: "echo test",
+            timeout: 0,
+            toolCall: { sessionID, assistantMessageID: "message", callID: "call" },
+          })
+          env.daemon.exit(env.created().length, 0)
+          yield* shell.wait(info.id)
+        }
+        const paths = env.created().map((request) => {
+          const vars = request.env as Record<string, string>
+          expect(vars.CALMCODE_SCRATCH).toContain("session-tmp")
+          for (const key of ["TMP", "TEMP", "TMPDIR"]) expect(vars[key]).toBe(vars.CALMCODE_SCRATCH)
+          return vars.CALMCODE_SCRATCH
+        })
+        expect(paths[0]).toBe(paths[1])
+        expect(paths[0]).not.toBe(paths[2])
+      }),
+    )
+  }),
+)

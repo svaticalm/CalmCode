@@ -87,12 +87,14 @@ function environment(
     readonly platform: string
   },
 ) {
+  const scratch = "  Local shell: use CALMCODE_SCRATCH (environment variable) for disposable builds, test data, screenshots and logs. Direct build output there with tool-specific flags where supported. It expires after 7 days of inactivity. Keep requested deliverables, releases and persistent project files outside it. Never purge existing project folders."
   if (!cwd || (cwd.machine === undefined && cwd.path === local.directory))
     return box([
       `  Working directory: ${local.directory}`,
       `  Workspace root folder: ${local.projectDirectory}`,
       `  Is directory a git repo: ${local.git}`,
       `  Platform: ${local.platform}`,
+      scratch,
     ])
   if (cwd.machine)
     return box([
@@ -100,7 +102,7 @@ function environment(
       `  Machine: ${cwd.machine}`,
       `  Commands and relative paths run on ${cwd.machine}, not on this server.`,
     ])
-  return box([`  Working directory: ${cwd.path}`, `  Platform: ${local.platform}`])
+  return box([`  Working directory: ${cwd.path}`, `  Platform: ${local.platform}`, scratch])
 }
 
 const box = (lines: ReadonlyArray<string>) => ["<env>", ...lines, "</env>"].join("\n")
