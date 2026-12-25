@@ -1,5 +1,11 @@
 # CalmCode releases
 
+## v2.6.10
+
+- Open Project settings → CalmDev to link a folder, select its repository and manage agent permissions and sync.
+- Settings → Apps keeps account controls and a collapsible folder manager for all projects.
+- The bilingual manual covers the new setup, with updated project descriptions and comparison guides on the website.
+
 ## v2.6.9
 
 - CalmCode now uses the C with code brackets throughout the desktop app and Windows installer.
