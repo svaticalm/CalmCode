@@ -197,6 +197,7 @@ export function calmdev(server: string, transport: typeof fetch = fetch) {
     run: (access: string, data: Record<string, unknown>) =>
       send<{
         state: string
+        flow?: { worktree: boolean; role: string; step: number; total: number }
         id: number
         uid: string
         project: number

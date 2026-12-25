@@ -411,7 +411,7 @@ export class Service {
         return { ok: true }
       }
       if (event === "poll") {
-        const job = await this.api.run(p.access, { event })
+        const job = await this.api.run(p.access, { event, stages: i.args?.stages === 1 ? 1 : 0 })
         if (job.state === "idle") return job
         const item = this.folders(true).find((x) => x.binding.uid === job.uid)
         const policy = item?.binding.launch
@@ -425,13 +425,23 @@ export class Service {
           policy.repo !== job.repo ||
           item.report.repo !== job.repo ||
           policy.initiator !== job.initiator ||
-          policy.mode !== job.mode ||
+          (policy.mode !== job.mode && !(job.flow && policy.mode === "edit" && job.mode === "read")) ||
+          (job.flow && (i.args?.stages !== 1 || (job.flow.worktree && policy.mode !== "edit"))) ||
           policy.model !== job.model
         ) {
           await this.api.run(p.access, { event: "stopped", id: job.id })
           return { state: "idle" }
         }
-        return { ...job, folder: item.binding.local }
+        let directory = item.binding.local
+        if (job.state === "queued" && job.mode === "read" && job.flow?.worktree) {
+          try {
+            directory = (await deliver(directory, job, "review")).folder
+          } catch {
+            await this.api.run(p.access, { event: "failed", id: job.id })
+            return { state: "idle" }
+          }
+        }
+        return { ...job, folder: item.binding.local, directory }
       }
       if (
         !event ||
@@ -462,11 +472,13 @@ export class Service {
         )
           return fail(403, "permission")
         if (["branch", "changes", "publish"].includes(event)) {
-          const job = await this.api.run(p.access, { event: "poll" })
+          const job = await this.api.run(p.access, { event: "poll", stages: 1 })
           if (
             job.id !== i.args?.id ||
             job.uid !== b.uid ||
             job.mode !== "edit" ||
+            b.launch.mode !== "edit" ||
+            job.model !== b.launch.model ||
             job.repo !== b.launch.repo ||
             job.state !== (event === "branch" ? "starting" : "running") ||
             job.initiator !== p.user ||

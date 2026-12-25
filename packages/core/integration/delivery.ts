@@ -55,7 +55,7 @@ export async function deliver(
   )
     throw new CalmDevError(409, "destination")
   await git(dir, "merge-base", "--is-ancestor", tip, "HEAD")
-  if (event === "branch") return { folder: dir }
+  if (event === "branch" || event === "review") return { folder: dir }
   const files = (await git(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"))
     .split("\0")
     .filter(Boolean)
