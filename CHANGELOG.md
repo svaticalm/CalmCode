@@ -1,5 +1,11 @@
 # CalmCode releases
 
+## v2.6.14
+
+- See element dimensions while writing a visual comment in the browser. Hover over the selector to inspect layout details.
+- Share viewport size, spacing, typography and colors with the agent alongside your comment.
+- Distinguish repeated sibling elements and skip text previews for form fields and editable content.
+
 ## v2.6.13
 
 - Review session checkpoints before restoring a prompt. See the affected files when available, and undo a restore from the notification.
