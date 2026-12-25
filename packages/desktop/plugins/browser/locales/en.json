@@ -48,7 +48,7 @@
   "link.copy": "Copy link",
   "link.copyFailed": "Couldn't copy the link.",
   "link.failed": "Couldn't open this link. Try again.",
-  "inspect": "Comment on part of the page",
+  "inspect": "Visual comment · select an element for the agent",
   "inspect.active": "Click part of the page to comment on it. Press Escape to cancel.",
   "comment.label": "Comment on this part of the page",
   "comment.placeholder": "Add an optional comment...",

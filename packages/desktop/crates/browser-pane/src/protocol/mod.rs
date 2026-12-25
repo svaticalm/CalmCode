@@ -312,6 +312,9 @@ pub struct PickedElement {
     pub name: Option<String>,
     pub text: Option<String>,
     pub rect: [f32; 4],
+    /// Captured locally by the page inspector, never part of the engine protocol.
+    #[serde(skip)]
+    pub visual: Option<String>,
 }
 
 /// A human download awaiting an OS Save dialog choice in the host app (`EngineMsg::DownloadSaveRequest`).

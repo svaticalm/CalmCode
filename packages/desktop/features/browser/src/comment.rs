@@ -367,13 +367,23 @@ fn view_inner(s: &dyn BrowserSurfaceHost, ops: &dyn ops::CommentOps, p: &Pal, ta
             } else {
                 element.selector.clone()
             };
+            let [_, _, w, h] = element.rect;
+            let selector = if w > 0.0 && h > 0.0 {
+                format!("{w:.0}×{h:.0} px  ·  {selector}")
+            } else {
+                selector
+            };
+            let details = match element.visual.as_deref() {
+                Some(layout) => format!("{selector}\n{layout}"),
+                None => selector.clone(),
+            };
             let preview = preview_bar(
                 p,
                 "browser-comment-preview",
                 text(selector.clone())
                     .font(MONO).color(p.muted).wrap_anywhere().max_lines(2)
                     .dir(rune::Direction::Ltr).pl(10.0).grow(1.0).shrink().min_w(0.0)
-                    .help(selector).help_above(),
+                    .help(details).help_above(),
             );
             let input_field = ops.wire_input(compact_input_field(
                 draft, FIELD, "browser-comment-field", opencode_i18n::t!("rune.browser.comment.label"),

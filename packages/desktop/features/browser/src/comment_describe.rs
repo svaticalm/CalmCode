@@ -35,7 +35,7 @@ const DESCRIBE_NODE_FN: &str = r#"function() {
         if (c === n) idx = same + 1;
         if (c.tagName === n.tagName) same++;
       }
-      if (same > 1 && !cls) s += ':nth-of-type(' + idx + ')';
+      if (same > 1) s += ':nth-of-type(' + idx + ')';
     }
     return s;
   };
@@ -50,7 +50,9 @@ const DESCRIBE_NODE_FN: &str = r#"function() {
   var selector = chain.join(' > ') || tag;
   var role = el.getAttribute('role') || (tag === 'button' ? 'button' : tag === 'a' ? 'link' : tag === 'input' ? (el.type || 'textbox') : '');
   var aria = el.getAttribute('aria-label') || '';
-  var txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  var sensitive = el.closest('input,textarea,select,[contenteditable],[role=textbox]') ||
+    el.querySelector('input,textarea,select,[contenteditable],[role=textbox]');
+  var txt = sensitive ? '' : (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   var name = aria || (tag === 'img' ? (el.getAttribute('alt') || '') : '') || (tag === 'button' || tag === 'a' ? txt : '');
   var label = name ? (tag + ' "' + name.slice(0, 40) + '"') : selector;
   return {
@@ -59,6 +61,16 @@ const DESCRIBE_NODE_FN: &str = r#"function() {
     label: label,
     role: role || null,
     name: name || null,
+    visual: (function() {
+      var win = el.ownerDocument.defaultView;
+      var style = win.getComputedStyle(el);
+      return 'viewport ' + win.innerWidth + '×' + win.innerHeight + ' CSS px @' + win.devicePixelRatio +
+        ', scroll ' + Math.round(win.scrollX) + ',' + Math.round(win.scrollY) +
+        ', padding ' + style.padding + ', margin ' + style.margin + ', gap ' + style.gap +
+        ', font ' + style.fontSize + '/' + style.lineHeight + ' ' + style.fontWeight +
+        ', color ' + style.color + ', background ' + style.backgroundColor +
+        ', radius ' + style.borderRadius + ', display ' + style.display;
+    })(),
     text: txt || null
   };
 }"#;
@@ -199,6 +211,8 @@ pub fn apply_object(el: &mut PickedElement, obj: &serde_json::Map<String, Value>
     if let Some(s) = obj.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()) {
         el.name = Some(s.to_owned());
     }
+    el.visual = obj.get("visual").and_then(Value::as_str).map(|s| s.chars().take(512).collect());
+    el.text = None;
     if let Some(s) = obj.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
         el.text = Some(s.to_owned());
     }
@@ -359,6 +373,15 @@ fn format_element_subject(tab_id: u64, url: &str, el: &PickedElement, eref: Opti
         if el.selector.contains(" >>> ") {
             out.push_str(" (\">>>\" enters a shadow root)");
         }
+    }
+    let [x, y, width, height] = el.rect;
+    if width > 0.0 && height > 0.0 {
+        push_sep(&mut out);
+        write!(out, "box {width:.1}×{height:.1} at ({x:.1}, {y:.1}) CSS px").ok();
+    }
+    if let Some(visual) = el.visual.as_deref() {
+        push_sep(&mut out);
+        write!(out, "layout {}", JsonStr(visual)).ok();
     }
     if let Some(r) = eref {
         let trimmed = r.strip_prefix('@').unwrap_or(r);
