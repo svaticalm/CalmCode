@@ -12,9 +12,16 @@ $icons = foreach ($size in 16,24,32,48,64,128,256) {
     $pen = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#FFADCB'),20)
     $pen.StartCap = 'Round'
     $pen.EndCap = 'Round'
-    $g.DrawArc($pen,40,56,144,144,60,240)
-    $pen.Color = [Drawing.ColorTranslator]::FromHtml('#FFADCB')
-    $g.DrawArc($pen,140,91,74,74,48,264)
+    # Match the 24-unit CALM_MARK path, with a two-unit inset in the Windows tile.
+    $g.TranslateTransform(20,20)
+    $g.ScaleTransform(9,9)
+    $pen.Width = 2.1
+    $pen.LineJoin = 'Round'
+    $cx = 17 - [Math]::Sqrt(32)
+    $angle = [Math]::Asin(7/9) * 180 / [Math]::PI
+    $g.DrawArc($pen, [single]($cx-9), [single]3, [single]18, [single]18, [single]$angle, [single](360-2*$angle))
+    $g.DrawLines($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(13,9),[Drawing.PointF]::new(10,12),[Drawing.PointF]::new(13,15)))
+    $g.DrawLines($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(18,9),[Drawing.PointF]::new(21,12),[Drawing.PointF]::new(18,15)))
     $stream=[IO.MemoryStream]::new()
     $bmp.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
     [pscustomobject]@{Size=$size;Bytes=$stream.ToArray()}
@@ -42,3 +49,5 @@ foreach($icon in $icons){
 }
 foreach($icon in $icons){$writer.Write([byte[]]$icon.Bytes)}
 $writer.Dispose()
+
+[IO.File]::WriteAllBytes("$PSScriptRoot/assets/calmcode.png", $icons[-1].Bytes)

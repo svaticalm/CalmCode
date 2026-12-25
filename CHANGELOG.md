@@ -1,5 +1,10 @@
 # CalmCode releases
 
+## v2.6.9
+
+- CalmCode now uses the C with code brackets throughout the desktop app and Windows installer.
+- The CalmDev connection indicator, task panel and integration settings use the CalmDev logo. The status dot still reflects connectivity.
+
 ## v2.6.8
 
 - Get notified about new stable GitHub releases at startup and every six hours.
