@@ -1,5 +1,13 @@
 # CalmCode releases
 
+## v2.6.13
+
+- Review session checkpoints before restoring a prompt. See the affected files when available, and undo a restore from the notification.
+- Withdraw a pending message with the × button before it reaches the agent.
+- Keep disposable local shell output in per-session folders. CalmCode cleans inactive folders after seven days and leaves existing project folders alone.
+
+File restoration requires Git snapshots. Ignored files and new files over 2 MiB may be excluded. The preview covers up to 12 prompts and flags incomplete results.
+
 ## v2.6.12
 
 - Find CalmDev agent sessions under their project and search project memory.
