@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 1
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: cargo
+    directory: /packages/desktop
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+  - package-ecosystem: bun
+    directory: /
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
