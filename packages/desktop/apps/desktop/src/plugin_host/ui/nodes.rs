@@ -31,6 +31,7 @@ pub fn all() -> Vec<HostNode> {
         ui_nodes::node_fn("switch", switch),
         ui_nodes::node_fn("select", select),
         ui_nodes::node_fn("field", field::field),
+        ui_nodes::node_fn("calmChatAccess", calm_chat_access),
         ui_nodes::node_fn("pill", pill),
         ui_nodes::node_fn("settingsRow", settings_row),
         ui_nodes::node_fn("settingsList", settings_list),
@@ -63,6 +64,17 @@ fn gen_ui(a: &mut NodeArgs) -> Result<El, String> {
 
 fn p(a: &NodeArgs) -> Pal {
     *pal(a.dark())
+}
+
+fn calm_chat_access(a: &mut NodeArgs) -> Result<El, String> {
+    let pal = p(a);
+    let id = a.string("sessionId").unwrap_or_default().to_owned();
+    let wide = a.flag("wide");
+    if cx::rendering().as_deref() != Some("calm") { return Ok(el()); }
+    Ok(cx::with_app(|app| {
+        if !rune::Tracked::untracked(&app.plugins).is_builtin_plugin("calm") { return None; }
+        app.peer_access_control(&pal, &id, wide)
+    }).flatten().unwrap_or_else(el))
 }
 
 fn shimmer(a: &mut NodeArgs) -> Result<El, String> {

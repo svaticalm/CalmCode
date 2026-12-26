@@ -1,5 +1,12 @@
 # CalmCode releases
 
+## v2.6.16
+
+- Use / commands and @ mentions in the second chat. Pick files, agents, skills and sessions without leaving the conversation.
+- See context usage and manage approvals separately for the second chat. Its composer now follows the main chat layout and wraps long messages.
+- See recording and transcription status in the chat where you started dictation, even when the conversation is idle.
+- Navigate more consistent settings, pickers and extension panels. Long sign-in errors scroll separately so you can still reach the retry button.
+
 ## v2.6.15
 
 - Meet Orbit, the new CalmCode icon in the Windows app, installer, title bar and start screen.

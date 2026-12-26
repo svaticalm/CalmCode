@@ -98,8 +98,8 @@ impl App {
     }
 
     pub fn toggle_auto_accept(&mut self, tx: &mut Tx) {
-        if self.access_target().is_some() {
-            self.show_chat_access(tx);
+        if let Some(origin) = self.access_target() {
+            self.show_chat_access(origin.clone(), origin, KEY.to_owned(), tx);
         } else {
             opencode_feature_timeline_extras::auto_accept::toggle_auto_accept(self, tx);
         }
@@ -136,26 +136,44 @@ impl App {
     }
 
     pub(crate) fn chat_access_button(&self, p: &Pal) -> Option<El> {
-        let key = self.access_target()?;
+        self.access_control(p, self.access_target()?, KEY.to_owned(), session_view::style::dock_w() >= 620.0)
+    }
+
+    pub(crate) fn peer_access_control(&self, p: &Pal, id: &str, wide: bool) -> Option<El> {
+        let session = self.session_untracked(id)?;
+        if session.parent.is_some() { return None; }
+        let target = (self.checkout.active_untracked().clone(), false, id.to_owned());
+        self.access_control(p, target, format!("peer-access-{id}"), wide)
+    }
+
+    fn access_control(&self, p: &Pal, key: (ServerKey, bool, String), anchor: String, wide: bool) -> Option<El> {
+        let origin = self.access_target()?;
         let choice = self.kernel.slots.get(&CHAT_ACCESS).get(&key).copied();
-        let full = choice.unwrap_or_else(|| self.auto_accepting());
+        let full = choice.unwrap_or_else(|| if key.1 { self.auto_accepting() } else { self.auto_accepts(&key.2) });
         let label = if full { tr("Полный доступ", "Full access") }
             else if choice.is_none() { tr("По проекту", "Project") }
             else { tr("Спрашивать", "Ask first") };
         let ink = if full { p.warning } else { p.muted };
-        let mut button = row().key(KEY).role("button").label(label).help(label)
+        let mut button = row().key(anchor.clone()).role("button").label(label).help(label)
             .h(26.0).px(6.0).gap(5.0).center_y().radius(7.0)
             .fill(ink.alpha(if full { 0.13 } else { 0.06 })).hover(p.hover).press(p.pressed)
             .child(icon(&ic::LOCK, 14.0).color(ink));
-        if session_view::style::dock_w() >= 620.0 {
+        if wide {
             button = button.child(text(label).font(rune::TextStyle::new(12.0, 500.0)).color(ink));
         }
         Some(button.child(icon(&ic::CHEVRON_DOWN, 12.0).color(ink))
-            .menu_button(KEY.to_owned(), |s: &mut App, tx: &mut Tx| s.show_chat_access(tx)))
+            .menu_button(anchor.clone(), move |s: &mut App, tx: &mut Tx| {
+                s.show_chat_access(origin.clone(), key.clone(), anchor.clone(), tx);
+            }))
     }
 
-    fn show_chat_access(&mut self, tx: &mut Tx) {
-        let Some(target) = self.access_target() else { return };
+    fn access_valid(&self, origin: &(ServerKey, bool, String), target: &(ServerKey, bool, String)) -> bool {
+        self.access_target().as_ref() == Some(origin) && origin.0 == target.0 &&
+            (origin == target || (!target.1 && self.session_untracked(&target.2).is_some()))
+    }
+
+    fn show_chat_access(&mut self, origin: (ServerKey, bool, String), target: (ServerKey, bool, String), anchor: String, tx: &mut Tx) {
+        if !self.access_valid(&origin, &target) { return; }
         let choice = self.kernel.slots.get(&CHAT_ACCESS).get(&target).copied();
         let title = tr("Разрешения этого чата", "Approvals for this chat");
         let menu = Menu::new(title).min_width(256.0).gap(6.0).group(title)
@@ -163,36 +181,35 @@ impl App {
             .item(Item::new("default", tr("По настройкам проекта", "Use project settings")).checked(choice.is_none()))
             .separator()
             .item(Item::new("full", tr("Полный доступ…", "Full access…")).danger(true).checked(choice == Some(true)));
-        popup::open_drawn(self, menu, KEY.to_owned(), tx, move |s: &mut App, picked, tx| {
-            if s.access_target().as_ref() != Some(&target) { return; }
+        popup::open_drawn(self, menu, anchor.clone(), tx, move |s: &mut App, picked, tx| {
+            if !s.access_valid(&origin, &target) { return; }
             match picked {
-                Some("ask") => { s.kernel.slots.get_mut(&CHAT_ACCESS).insert(target, false); }
+                Some("ask") => { s.kernel.slots.get_mut(&CHAT_ACCESS).insert(target.clone(), false); }
                 Some("default") => { s.kernel.slots.get_mut(&CHAT_ACCESS).remove(&target); }
                 Some("full") => {
                     let warning = tr("Файлы, команды и сеть без запроса", "Files, commands and network without asking");
                     let confirm = Menu::new(warning).min_width(288.0).group(warning)
                         .item(Item::new("cancel", tr("Отмена", "Cancel")))
                         .item(Item::new("allow", tr("Разрешить в этом чате", "Allow for this chat")).danger(true));
-                    popup::open_drawn(s, confirm, KEY.to_owned(), tx, move |s: &mut App, picked, tx| {
-                        if picked != Some("allow") || s.access_target().as_ref() != Some(&target) { return; }
-                        s.kernel.slots.get_mut(&CHAT_ACCESS).insert(target, true);
-                        s.answer_chat_requests();
+                    popup::open_drawn(s, confirm, anchor.clone(), tx, move |s: &mut App, picked, tx| {
+                        if picked != Some("allow") || !s.access_valid(&origin, &target) { return; }
+                        s.kernel.slots.get_mut(&CHAT_ACCESS).insert(target.clone(), true);
+                        if !target.1 { s.answer_chat_requests(&target.2); }
                         tx.instant();
                     });
                     return;
                 }
                 _ => return,
             }
-            s.answer_chat_requests();
+            if !target.1 { s.answer_chat_requests(&target.2); }
             tx.instant();
         });
     }
 
-    fn answer_chat_requests(&mut self) {
-        let Some((_, false, id)) = self.access_target() else { return };
-        if !self.auto_accepts(&id) { return; }
+    fn answer_chat_requests(&mut self, id: &str) {
+        if !self.auto_accepts(id) { return; }
         let pending: Vec<_> = self.pending.iter().filter_map(|p| match p {
-            Pending::Permission { id: request, session, required: false, .. } if session == &id => Some(request.clone()),
+            Pending::Permission { id: request, session, required: false, .. } if session == id => Some(request.clone()),
             _ => None,
         }).collect();
         for request in pending { self.auto_answer(&request); }

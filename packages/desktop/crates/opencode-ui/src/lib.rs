@@ -34,6 +34,7 @@ pub mod provider_mark;
 pub mod roll;
 pub mod scroller;
 pub mod sheet;
+pub mod metrics;
 pub mod style;
 pub mod tab;
 pub mod terminal_font;

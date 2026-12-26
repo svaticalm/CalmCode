@@ -434,6 +434,10 @@ pub fn render(app: &App, p: &Pal, ctx: &PanelViewCtx) -> El {
             .map(|n| &n.data);
         let mut ph = std::hash::DefaultHasher::new();
         (ctx.session_id, directory, instance_opt, ctx.visible, placement, w_px, h_px).hash(&mut ph);
+        let companion = ctx.plugin == "calm" && spec_id == "companion" && plugins.is_builtin_plugin("calm");
+        if companion {
+            (app.access_stamp(), app.settings.show_agent, &app.settings.project_auto_accept, app.settings.auto_accept).hash(&mut ph);
+        }
         if !ctx.mobile {
             (ctx.pane.name(), compact).hash(&mut ph);
         }
@@ -457,6 +461,9 @@ pub fn render(app: &App, p: &Pal, ctx: &PanelViewCtx) -> El {
                 ("width", Data::Integer(w_px)),
                 ("height", Data::Integer(h_px)),
             ]);
+            if companion && let Data::Map(fields) = &mut data {
+                fields.insert("showAgent".to_owned(), Data::Bool(app.settings.show_agent));
+            }
             if !ctx.mobile && let Data::Map(fields) = &mut data {
                 fields.insert("pane".to_owned(), Data::String(ctx.pane.name().to_owned()));
                 fields.insert("compact".to_owned(), Data::Bool(compact));

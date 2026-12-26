@@ -515,6 +515,7 @@ trait SignInDialogOps {
     fn wire_open_browser(&self, btn: Button, url: String) -> Button;
     fn wire_action_btn(&self, btn: Button, action: SignInAction) -> Button;
     fn wire_paste_field(&self, field: TextInput) -> TextInput;
+    fn diagnostic(&self, p: &Pal, content: El) -> El;
     fn wire_modal(&self, card: El) -> El;
 }
 
@@ -538,6 +539,10 @@ impl<H: McpHost + 'static> SignInDialogOps for H {
             .on_edit_opt(|s: &mut H| s.mcp_mut().sign_in_field_mut())
             .on_change(|s: &mut H, _: &mut Tx| paste_changed(s))
             .on_submit(|s: &mut H, tx: &mut Tx| submit(s, tx))
+    }
+
+    fn diagnostic(&self, p: &Pal, content: El) -> El {
+        opencode_ui::dialog::diagnostic::<H>(p, "mcp-sign-in-details", content)
     }
 
     fn wire_modal(&self, card: El) -> El {
@@ -607,7 +612,7 @@ fn dialog_inner(s: &dyn McpHost, p: &Pal, win: [f32; 2], ops: &dyn SignInDialogO
         PasteControls { field, submit_btn, error }
     });
 
-    let card = ops.wire_modal(build_card(x, p, Controls { close_btn, open_btn, retry_btn, paste_controls }));
+    let card = ops.wire_modal(build_card(x, p, ops, Controls { close_btn, open_btn, retry_btn, paste_controls }));
     // `<Dialog size="normal">` (`providers/connect/mcp-sign-in.tsx`).
     ui::fixed_modal("mcp-sign-in", p, DialogSize::Normal, win, card)
 }
@@ -629,9 +634,9 @@ fn close_button_shell(p: &Pal) -> El {
     el().key("mcp-sign-in-close")
         .role("button")
         .label_static(t!("common.close"))
-        .size(20.0, 20.0)
-        .mt(-2.0)
-        .mr(-2.0)
+        .size(28.0, 28.0)
+        .mt(-6.0)
+        .mr(-6.0)
         .radius(4.0)
         .center()
         .hover(p.hover)
@@ -639,7 +644,7 @@ fn close_button_shell(p: &Pal) -> El {
         .child(icon(&DIALOG_CLOSE, 16.0).color(p.icon_muted))
 }
 
-fn build_card(x: &SignIn, p: &Pal, controls: Controls) -> El {
+fn build_card(x: &SignIn, p: &Pal, ops: &dyn SignInDialogOps, controls: Controls) -> El {
     let failure = match &x.state {
         State::Failed(f) => Some(f),
         _ => None,
@@ -653,16 +658,17 @@ fn build_card(x: &SignIn, p: &Pal, controls: Controls) -> El {
         .child(controls.close_btn);
 
     let status = match failure {
-        Some(f) => text(failure_text(&x.name, f)).key("mcp-sign-in-failure").role("alert").font(BODY).color(p.danger).wrap().w_full(),
+        Some(f) => ops.diagnostic(p, text(failure_text(&x.name, f)).key("mcp-sign-in-failure").role("alert")
+                .font(BODY).color(p.text).wrap_anywhere().w_full().selectable(true).selection_style(p.field_selection)),
         None => status_row(p, "mcp-sign-in-waiting", t!("provider.connect.status.waiting")),
     };
     let mut body = col()
         .key("mcp-sign-in-body")
         .w_full()
-        .px(12.0)
-        .pb(12.0)
-        .gap(20.0)
-        .child(text(t!("dialog.mcp.signIn.description", name = x.name)).font(BODY).color(p.muted).wrap().w_full())
+        .px(opencode_ui::metrics::INSET)
+        .pb(opencode_ui::metrics::INSET)
+        .gap(opencode_ui::metrics::STACK)
+        .child(text(t!("dialog.mcp.signIn.description", name = x.name)).font(BODY).color(p.muted).wrap_anywhere().w_full())
         .child(status);
 
     if controls.open_btn.is_some() || controls.retry_btn.is_some() {

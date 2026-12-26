@@ -242,3 +242,14 @@ Use the project-local Ponytail 5.4.0 skills in `.agents/skills` (DietrichGebert/
 Use `ponytail-review` for change reviews, `ponytail-audit` for read-only audits and `ponytail-debt` for a report on deferred shortcuts. Read each corresponding SKILL.md before using it. User requirements and project-specific rules take precedence, including local testing and release rules. Keep the requested behavior, validation, security and accessibility intact.
 
 For CalmCode, reuse the existing plugin or feature before extending the host. Preserve desktop responsiveness, session recovery, approval boundaries, and compatibility between the CLI and the desktop client. In packages/desktop follow its own AGENTS.md, including the prohibition on adding test scaffolding. Validate changes using the affected flows and isolated fixtures.
+
+## Interface work
+
+Start with [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and the affected package rules. Read the corresponding SKILL.md before each pass.
+
+1. Use `design-taste-frontend` (Taste) for composition, density, visual rhythm and feedback. Keep the conversation and code dominant.
+2. Use `impeccable` for hierarchy, contrast, keyboard access, localization, compact layouts and recovery states. Inspect the running app before and after changes.
+3. Use [Unslop](.agents/skills/unslop/SKILL.md) for a final pass on spacing, color, icons, copy, type, layout, details, visuals and motion. Credit Damir Sokolovsky, [upstream](https://github.com/heydamir/unslop), CC BY 4.0.
+4. Use `humanizer` for longer help copy. Retain meaningful permission and error details.
+
+Apply fixes to the shared component first. Verify desktop changes in the real renderer with the existing fixture or live app. Report the views, sizes and states actually inspected, with gaps. Follow the desktop prohibition on test scaffolding.

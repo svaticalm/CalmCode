@@ -229,8 +229,7 @@ pub fn header_with(p: &Pal, title: &str, description: &str, actions: Option<El>)
     row()
         .key("settings-tab-header")
         .w_full()
-        .px(4.0)
-        .py(if crate::compact() { 6.0 } else { 10.0 })
+        .py(opencode_ui::metrics::INLINE)
         .gap(16.0)
         .child(
             col()
@@ -295,8 +294,8 @@ pub fn page(p: &Pal, key: &str, header: El, body: El) -> El {
 pub fn page_with(p: &Pal, key: &str, header: El, body: El, sectioned: bool) -> El {
     let fade = el()
         .key("settings-tab-header-fade")
-        .pin(Some(0.0), None, Some(0.0), Some(-24.0))
-        .h(24.0)
+        .pin(Some(0.0), None, Some(0.0), Some(-12.0))
+        .h(12.0)
         .gradient(p.bg_base, p.bg_base.alpha(0.0));
     col()
         .key(key)
@@ -312,7 +311,7 @@ pub fn page_with(p: &Pal, key: &str, header: El, body: El, sectioned: bool) -> E
                 .child(header)
                 .child(fade),
         )
-        .child(with_prefixed_key(key, "-body", |k| col().key(k)).w_full().gap(32.0).pt(if sectioned { 32.0 } else { 24.0 }).pb(80.0).child(body))
+        .child(with_prefixed_key(key, "-body", |k| col().key(k)).w_full().gap(opencode_ui::metrics::SECTION).pt(if sectioned { opencode_ui::metrics::SECTION } else { opencode_ui::metrics::INSET }).pb(80.0).child(body))
 }
 
 type SelectPick = std::rc::Rc<dyn Fn(&mut dyn SettingsHost, &str, &mut Tx)>;

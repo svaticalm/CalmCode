@@ -11,7 +11,7 @@ module.exports = ({ ctx, tr, rpc, Dialog, refresh }) => {
   const paint = () => { signal.Fire(); refresh() }
   const text = (value, strong = false, color) => ui.text(value, {
     color: color || (strong ? "text-strong" : "text-muted"), size: strong ? 15 : 13,
-    weight: strong ? "semibold" : "regular", lineHeight: strong ? 21 : 19, wrap: true, w: "full",
+    weight: strong ? "semibold" : "regular", lineHeight: strong ? 22 : 20, wrap: true, w: "full",
   })
   const button = (key, title, action, primary = false, disabled = false) => ui.button({
     key, text: title, size: "small", variant: primary ? "primary" : "neutral", onPress: action, disabled,
@@ -50,7 +50,9 @@ module.exports = ({ ctx, tr, rpc, Dialog, refresh }) => {
           tr("Откройте новую сессию. Если список не обновился, перезапустите локальный сервер.",
             "Open a new session. Restart the local server if the list has not refreshed."))
     } catch {
-      error = true
+      error = item
+        ? tr("Не удалось изменить расширение «", "Couldn’t change “") + item.title + tr("».", "”.")
+        : tr("Не удалось обновить каталог", "Couldn’t refresh the catalog")
     } finally {
       pending = ""
       paint()
@@ -62,11 +64,11 @@ module.exports = ({ ctx, tr, rpc, Dialog, refresh }) => {
     const locked = !active && item.state !== "available"
     const open = expanded === item.id
     const action = active ? tr("Удалить", "Remove") : tr("Установить", "Install")
-    return ui.col({ key: "market-" + item.id, w: "full", gap: 12, pad: 16, radius: 13,
+    return ui.col({ key: "market-" + item.id, w: "full", gap: 12, pad: 16, radius: 14,
       fill: "surface-1", border: "border-base", borderWidth: 0.5 }, [
       ui.row({ align: "center", gap: 12, w: "full", wrap: true }, [
-        ui.box({ w: 38, h: 38, radius: 11, fill: "surface-2", center: true }, [
-          ui.icon(skill ? "folder" : "grid-plus", { size: 19, color: skill ? "text-interactive" : "status-success" }),
+        ui.box({ w: 36, h: 36, radius: 8, fill: "surface-2", center: true }, [
+          ui.icon(skill ? "folder" : "grid-plus", { size: 18, color: skill ? "text-interactive" : "status-success" }),
         ]),
         ui.col({ grow: 1, shrink: true, minW: 160, gap: 2 }, [
           text(item.title, true),
@@ -82,7 +84,7 @@ module.exports = ({ ctx, tr, rpc, Dialog, refresh }) => {
       ...(locked ? [text(item.state === "conflict" ?
         tr("Файлы отличаются от каталога. Измените их вручную.", "Files differ from the catalog. Manage them manually.") :
         tr("Папка недоступна. Проверьте права.", "Folder unavailable. Check permissions."), false, "status-warning")] : []),
-      ...(open ? [ui.col({ w: "full", pad: 14, gap: 10, radius: 9, fill: "surface-2" }, [
+      ...(open ? [ui.col({ w: "full", pad: 12, gap: 8, radius: 8, fill: "surface-2" }, [
         text(skill ? "SKILL.md" : "plugin.toml  ·  init.js", true),
         text(item.dir), text(item.preview),
         ui.row({ w: "full" }, [button("source-" + item.id, tr("Исходный код на GitHub", "Source on GitHub"),
@@ -106,11 +108,14 @@ module.exports = ({ ctx, tr, rpc, Dialog, refresh }) => {
       ui.row({ w: "full", align: "center", gap: 8, wrap: true }, [
         ...tabs.map(([id, title]) => button("filter-" + id, title, () => { filter = id; expanded = ""; paint() }, filter === id)),
         ui.box({ grow: 1 }),
-        button("market-refresh", tr("Обновить", "Refresh"), () => load(), false, !!pending),
+        button("market-refresh", pending === "refresh" ? tr("Обновляем…", "Refreshing…") : tr("Обновить", "Refresh"), () => load(), false, !!pending),
       ]),
       text(tr("Подборка svatic  ·  Установка для всех локальных проектов", "By svatic  ·  Installs for all local projects")),
-      ...(error ? [text(tr("Не удалось обновить каталог. Проверьте CalmConnect и повторите попытку.",
-        "Catalog unavailable. Check CalmConnect and try again."), false, "status-danger")] : []),
+      ...(error ? [ui.col({ key: "market-error", w: "full", pad: 16, gap: 4, radius: 8, fill: "surface-2" }, [
+        text(error, true),
+        text(tr("Проверьте подключение к CalmConnect и обновите каталог.",
+          "Check your CalmConnect connection, then refresh the catalog.")),
+      ])] : []),
       ...(message ? [text(message, false, "status-success")] : []),
       ...(!list && pending ? [text(tr("Проверяем расширения…", "Checking extensions…"))] : []),
       ...(list && !matches.length ? [text(q ? tr("Ничего не найдено. Измените запрос или фильтр.", "No matches. Change your search or filter.")

@@ -221,7 +221,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const rows = [
         ui.row({ key: "heading", w: "full", align: "center", gap: 8 }, [
           ui.icon("calmdev-mark", { size: 20, color: "text-strong" }),
-          ui.text(title, { size: 16, weight: "semibold", color: "text-strong" }),
+          ui.text(title, { size: 16, weight: "semibold", color: "text-strong", shrink: true, wrap: true }),
         ]),
         ui.row({ key: "status", w: "full", align: "center", gap: 8 }, [
           phase === "ready"
@@ -234,7 +234,7 @@ module.exports = plugin.defineWindow((ctx) => {
           ui.text(Sessions.Routed()?.directory || "—", {
             key: "dir",
             size: 13,
-            truncate: true,
+            wrap: true,
             shrink: true,
             color: "text-strong",
           }),
@@ -302,7 +302,7 @@ module.exports = plugin.defineWindow((ctx) => {
         rows.push(btn("settings", tr("Настроить", "Configure"), open, "primary"))
       }
       if (detail) rows.push(text("notice", detail))
-      return ui.col({ key: "bridge", w: "full", h: "full", gap: 10, px: 18, py: 14, scrollY: true }, rows)
+      return ui.col({ key: "bridge", w: "full", h: "full", gap: 12, px: 16, py: 16, scrollY: true }, rows)
     },
   })
   resume()

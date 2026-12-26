@@ -365,14 +365,17 @@ fn bare_field(a: &NodeArgs, edit: &TextEdit, plugin: String, index: usize, seed:
     let handed = handed_keys(a);
     let is_aux = seed.is_some();
     let (on_edit, on_change, on_submit, on_key) = (plugin.clone(), plugin.clone(), plugin.clone(), plugin);
-    let font = if a.flag("mono") {
+    let composer = a.flag("multiline") && on_key == "calm" && !a.flag("mono");
+    let font = if composer {
+        TextStyle::new(14.0, 440.0).lh(22.0)
+    } else if a.flag("mono") {
         TextStyle::new(13.0, 440.0).mono().lh(16.0)
     } else {
         TextStyle::new(13.0, 440.0).lh(16.0).tracking(-0.04)
     };
     let read_only = a.flag("readOnly");
-    let mut input = session_view::style::field(edit, font)
-        .single_line()
+    let field = session_view::style::field(edit, font);
+    let mut input = if composer { field.wrap_anywhere().animate_edit_layout() } else { field.single_line() }
         .spellcheck(false)
         .placeholder(a.string("placeholder").unwrap_or_default().to_owned(), pal.faint)
         .selection_style(pal.field_selection)

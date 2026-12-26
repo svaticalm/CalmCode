@@ -264,5 +264,8 @@ await write("compare.css", Bun.file(join(root, "compare.css")))
 await write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)
 const live = [...routes].filter(path => !path.startsWith("/v/") && !path.endsWith("/docs/"))
 await write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${live.map(path => `<url><loc>${site}${path}</loc></url>`).join("\n")}</urlset>`)
-for (const href of links) if (!routes.has(href) && !(await Bun.file(join(out, href)).exists())) fail(href)
+for (const href of links) {
+  const path = href.split(/[?#]/, 1)[0]
+  if (!routes.has(path) && !(await Bun.file(join(out, path)).exists())) fail(href)
+}
 console.log(`CalmCode ${version}: ${routes.size} pages, ${paths.size} API paths, ${links.length} links checked`)

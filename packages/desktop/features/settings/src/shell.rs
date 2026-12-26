@@ -246,7 +246,7 @@ fn view_inner(s: &dyn SettingsHost, ops: &dyn ShellViewOps, p: &Pal, (width, hei
         .pl(pad_start)
         .pr(pad_end)
         .sticky_top(20.0)
-        .child(row().key("calm-settings").h(36.0).px(8.0).center_y().gap(9.0)
+        .child(row().key("calm-settings").h(36.0).px(8.0).center_y().gap(opencode_ui::metrics::INLINE)
             .child(row().size(28.0,28.0).radius(10.0).fill(p.row_active).center().gap(2.0)
                 .children([8.0,16.0,12.0].map(|h| el().w(3.0).h(h).radius(1.5).fill(p.accent))))
             .child(text(t!("command.category.settings")).font(rune::TextStyle::new(17.0, 650.0).tracking(-0.45)).color(p.text)))
@@ -463,7 +463,7 @@ fn nav<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, width: f32, height
             _ if group.contains(&Page::About) => "CalmCode",
             _ => if ru { "Интеграции" } else { "Integrations" },
         };
-        let heading = row().h(20.0).px(9.0).center_y().child(text(name)
+        let heading = row().h(20.0).px(opencode_ui::metrics::INLINE).center_y().child(text(name)
             .font(rune::TextStyle::new(11.5, 600.0).tracking(0.25)).color(p.faint));
         let items = group.iter().fold(col().key(format!("settings-nav-group-{g}")).w_full().gap(2.0).child(heading), |c, page| c.child(nav_item(s, p, page, frame)));
         list = list.child(items);
@@ -516,10 +516,10 @@ fn nav_item<H: SettingsHost + 'static>(s: &H, p: &Pal, page: &Page, frame: &Fram
         })
         .w_full()
         .h(30.0)
-        .px(9.0)
+        .px(opencode_ui::metrics::INLINE)
         .gap(10.0)
         .center_y()
-        .radius(9.0)
+        .radius(opencode_ui::metrics::CONTROL_RADIUS)
         .focus_inset(p)
         .fill(if on { p.row_active } else { Color::TRANSPARENT })
         // Under the pointer a row that isn't the open page takes `bg-layer-01` and the base ink,

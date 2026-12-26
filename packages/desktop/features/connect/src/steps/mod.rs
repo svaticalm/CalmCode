@@ -244,22 +244,23 @@ fn failed<H: ConnectHost + 'static>(s: &H, p: &Pal, console: bool) -> El {
         .on_press(|s: &mut H, tx: &mut Tx| input(s, Input::Retry, tx))
         .build(&kit(p))
         .key("connect-retry");
-    build_failed_layout(p, console, error, retry)
+    build_failed_layout::<H>(p, console, error, retry)
 }
 
 #[inline(never)]
-fn build_failed_layout(p: &Pal, console: bool, error: String, retry: El) -> El {
+fn build_failed_layout<H: 'static>(p: &Pal, console: bool, error: String, retry: El) -> El {
     let words = if console { error } else { opencode_i18n::t!("provider.connect.status.failed", error = error) };
     col()
         .key("connect-failed")
-        .gap(20.0)
-        .child(
+        .gap(opencode_ui::metrics::STACK)
+        .child(opencode_ui::dialog::diagnostic::<H>(p, "connect-failure-details",
             row()
                 .w_full()
                 .gap(8.0)
                 .child(icon(&ic::CIRCLE_BAN_SIGN, 14.0).color(p.danger).mt(3.0))
-                .child(text(words).role("alert").font(BODY).color(p.text).wrap().grow(1.0).shrink()),
-        )
+                .child(text(words).role("alert").font(BODY).color(p.text).wrap_anywhere().grow(1.0).shrink().min_w(0.0)
+                    .selectable(true).selection_style(p.field_selection)),
+        ))
         .child(ui::step_actions().child(retry))
 }
 

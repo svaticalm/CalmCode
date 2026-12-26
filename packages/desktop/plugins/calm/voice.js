@@ -1,10 +1,11 @@
 const ui = require("@opencode/ui")
 
-module.exports = ({ ctx, tr, current, Composer, refresh, Dialog }) => {
+module.exports = ({ ctx, tr, current, Composer, Dialog }) => {
   const Audio = ctx.GetService("Audio")
   const App = ctx.GetService("App")
   const Process = ctx.GetService("Process")
   const System = ctx.GetService("System")
+  const recording = ctx.CreateSignal()
   let active = null
   const report = (body) => Dialog.AlertAsync({ title: tr("Диктовка", "Dictation"), body })
   const cancel = (job) => {
@@ -13,14 +14,14 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog }) => {
     clearTimeout(job.tick)
     active = null
     if (job.capture && !job.busy) job.capture.Cancel()
-    refresh()
+    recording.Fire()
   }
   const finish = async (job) => {
     if (active !== job || !job.capture || job.busy) return
     job.busy = true
     clearTimeout(job.timer)
     clearTimeout(job.tick)
-    refresh()
+    recording.Fire()
     const file = "voice-" + System.RandomId() + ".wav"
     const temp = { temp: true }
     try {
@@ -45,14 +46,14 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog }) => {
     } finally {
       try { await App.DeleteDataFileAsync(file, temp) } catch (_) {}
       if (active === job) active = null
-      refresh()
+      recording.Fire()
     }
   }
   const start = async (id, insert) => {
     if (active) return
-    const job = { id, insert }
+    const job = { id, insert, time: "0:00" }
     active = job
-    refresh()
+    recording.Fire()
     try {
       const capture = await Audio.StartCaptureAsync({ format: "wav", channels: 1, sampleRate: 16000, maxSeconds: 120 })
       if (!capture) throw new Error("mic")
@@ -61,10 +62,11 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog }) => {
       const since = Date.now()
       const tick = () => {
         if (job !== active || job.busy) return
-        const elapsed = Math.floor((Date.now() - since) / 1000)
+        const ms = Math.max(0, Date.now() - since)
+        const elapsed = Math.floor(ms / 1000)
         job.time = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0")
-        job.tick = setTimeout(tick, 1000)
-        refresh()
+        job.tick = setTimeout(tick, 1000 - ms % 1000)
+        recording.Fire()
       }
       tick()
       job.timer = setTimeout(() => finish(job), 119000)
@@ -75,17 +77,18 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog }) => {
     }
   }
   const button = (id, insert, key) => {
-    const job = active
+    recording.Version()
+    const job = active?.id === id ? active : null
+    const elsewhere = !!active && !job
     const busy = job && (job.busy || !job.capture)
     const label = !job ? tr("Диктовка · автоопределение языка", "Dictation · auto-detect language")
       : job.busy ? tr("Распознаю…", "Transcribing…")
       : !job.capture ? tr("Запуск…", "Starting…") : tr("Завершить диктовку", "Finish dictation")
-    const own = job && id === job.id
-    const hint = job && !own ? tr("Другой чат · ", "Other chat · ") + label : label
+    const hint = elsewhere ? tr("Диктовка в другом чате", "Dictation active in another chat") : label
     return ui.row({ key: key + "-group", align: "center", gap: 4, pl: 4, pr: 10 }, [
       ...(job ? [
-        ui.text(busy ? label : job.time, {
-          key: key + "-status", role: "status", size: 12, weight: "medium", color: "accent",
+        ui.text(job.busy ? label : job.capture ? job.time : label + "  " + job.time, {
+          key: key + "-status", role: "status", size: 12, weight: "medium", color: "text-interactive",
         }),
         ui.iconButton({
           key: key + "-cancel", icon: "close", variant: "ghost-muted", size: "small",
@@ -94,7 +97,7 @@ module.exports = ({ ctx, tr, current, Composer, refresh, Dialog }) => {
       ] : []),
       ui.iconButton({
         key, icon: job ? "calm-stop" : "calm-mic", size: "small", variant: job ? "danger" : "ghost-muted",
-        label: hint, help: hint, disabled: !!busy, onPress: () => job ? finish(job) : start(id, insert),
+        label: hint, help: hint, disabled: elsewhere || !!busy, onPress: () => job ? finish(job) : start(id, insert),
       }),
     ])
   }

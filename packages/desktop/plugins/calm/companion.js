@@ -397,6 +397,7 @@ module.exports = ({
   const models = ctx.GetService("Models")
   const workspace = ctx.GetService("Workspace")
   const editors = new Map()
+  const draftChanges = ctx.CreateSignal()
   const scope = (t) => ({ server: t.serverId, directory: t.directory })
   const alive = (t) => current()?.serverId === t.serverId && Sessions.Get(t.id, t.serverId)
   const attach = async (t, state) => {
@@ -469,9 +470,30 @@ module.exports = ({
       refresh()
     }
   }
+  const suggestions = require("./peer-suggestions")
   const stateFor = (s) => {
     const k = sessionKey(s)
-    if (!editors.has(k)) editors.set(k, { editor: ctx.CreateEditor(""), files: [], sending: false, error: "" })
+    if (!editors.has(k)) {
+      const editor = ctx.CreateEditor("")
+      let filled = false
+      editor.Changed.Connect(() => {
+        const next = !!editor.Text().trim()
+        if (next !== filled) { filled = next; draftChanges.Fire() }
+      })
+      const state = { editor, files: [], sending: false, error: "" }
+      state.suggest = suggestions({
+        ctx, editor, target: s, Server, scope, tr,
+        sessions: () => Sessions.List({ server: s.serverId }),
+        local: (id) => {
+          const t = alive(s)
+          if (!t) return
+          if (id === "open") return ctx.GetService("Tabs").Open({ sessionId: t.id, server: t.serverId, focus: true })
+          if (id === "attach") return attach(t, state)
+          return choose(t, state, id)
+        },
+      })
+      editors.set(k, state)
+    }
     return editors.get(k)
   }
   const send = async (root, t, state, fixed) => {
@@ -491,7 +513,9 @@ module.exports = ({
     state.error = ""
     refresh()
     try {
-      const res = await Server.RequestAsync("POST", path(t) + "/prompt", { text, files: state.files.slice(), ...(t.busy ? { delivery: "queue" } : {}) }, scope(t))
+      const body = state.suggest.payload(state.files)
+      if (t.busy) body.delivery = "queue"
+      const res = await Server.RequestAsync("POST", path(t) + (body.name ? "/command" : "/prompt"), body, scope(t))
       if (!res.ok) throw new Error(String(res.status))
       state.files = []
       if (state.editor.Text().trim() === text) state.editor.SetText("")
@@ -544,6 +568,7 @@ module.exports = ({
               ]),
             ),
         ])
+      draftChanges.Version()
       const state = stateFor(t)
       const limit = state.limit || 40
       const resource = Server.Resource(path(t) + "/message?limit=" + limit + "&order=desc", t.messagesVersion, { server: t.serverId })
@@ -618,27 +643,56 @@ module.exports = ({
           rows.push(muted(resource.status === "loading" ? tr("Загрузка…", "Loading…") : tr("Начните разговор", "Start a conversation")))
         }
       }
-      const submit = () => send(s, t, state, fixed)
-      const disabled = state.sending || state.changing || state.picking || !Server.CanWrite()
+      const submit = () => state.suggest.accept() || send(s, t, state, fixed)
+      const disabled = (!state.editor.Text().trim() && !state.files.length) || state.sending || state.changing || state.picking || !Server.CanWrite()
       const action = t.busy ? tr("В очередь", "Queue") : tr("Отправить", "Send")
+      const narrow = props.width < 620
+      const compact = props.width < 460
+      const upper = (name) => name && name[0].toUpperCase() + name.slice(1)
+      const usage = t.usage
+      const used = usage && [usage.input, usage.output, usage.reasoning, usage.cacheRead, usage.cacheWrite]
+        .reduce((n, count) => n + (count || 0), 0)
+      const capacity = usage && t.usageModelId && t.usageProviderId
+        ? models.Get(t.usageProviderId, t.usageModelId)?.contextLimit : null
+      const percent = capacity > 0 ? Math.round(100 * used / capacity) : null
+      const meter = usage ? [ui.row({
+        key: "peer-context", align: "center", gap: 6, px: 8, h: 26, radius: 6, fill: "surface-2",
+        help: tr("Контекст", "Context") + " · " + used + (capacity ? " / " + capacity : "") + tr(" токенов", " tokens"),
+      }, [
+        ...(percent === null ? [] : [
+          ...(!narrow ? [ui.row({ gap: 2 }, Array.from({ length: 6 }, (_, i) =>
+            ui.box({ key: "segment-" + i, w: 3, h: 11, radius: 1, fill: i < Math.ceil(percent * .06) ? "text-interactive" : "icon-weak" }))) ] : []),
+          ui.text(percent + "%", { size: 12, weight: "medium", color: "text-interactive" }),
+        ]),
+        ...(!compact || percent === null ? [ui.text(used >= 1000 ? Math.round(used / 100) / 10 + "k" : String(used),
+          { size: 12, color: "text-chrome" })] : []),
+      ])] : []
       const project = (t.directory || "").split(/[\\/]/).filter(Boolean).pop()
       return ui.col({ key: "companion-" + t.id, w: "full", h: "full", px: 12, pb: 12, gap: 6 }, [
-        ui.row({ key: "options", w: "full", h: 38, gap: 8, px: 6, align: "center" }, [
+        ui.row({ key: "options", w: "full", h: 44, gap: 8, px: 4, align: "center" }, [
           ui.icon("folder", { size: 15, color: "icon-weak" }),
           ui.text((project || "") + (fixed ? "" : "  /  " + t.title), {
             grow: 1, shrink: true, minW: 0, truncate: true, size: 13, weight: "medium", help: t.directory,
           }),
+          ...meter,
           ...(fixed ? [] : [btn("switch", tr("Сменить", "Switch"), () => {
             peers.delete(sessionKey(s))
             refresh()
           })]),
           icon("full", "arrow-up-right", tr("Открыть в основной вкладке", "Open in main tab"), openTab),
         ]),
-        ui.col({ key: "chat-log-" + t.id, w: "full", grow: 1, minH: 0, px: 12, pb: 12, scrollY: true, stickBottom: true, gap: 18 }, rows),
+        ui.col({ key: "chat-log-" + t.id, w: "full", grow: 1, minH: 0, pb: 12, scrollY: true, stickBottom: true }, [
+          ui.row({ w: "full", justify: "center" }, [
+            ui.col({ w: "full", maxW: 720, px: 12, gap: 18 }, rows),
+          ]),
+        ]),
         ...(t.parentId ? [] : [
-          ui.col({
-            key: "peer-composer", w: "full", px: 13, pt: 10, pb: 8, gap: 6, radius: 21,
-            fill: "surface-1", border: "border-base", borderWidth: 1,
+          ...state.suggest.render(props.height).map(menu => ui.row({ w: "full", justify: "center" }, [
+            ui.col({ w: "full", maxW: 720 }, [menu]),
+          ])),
+          ui.row({ w: "full", justify: "center" }, [ui.col({
+            key: "peer-composer", w: "full", maxW: 720, px: 8, pt: 16, pb: 8, gap: 6, radius: 20,
+            fill: "surface-1", border: "border-weak", borderWidth: 1,
           }, [
             ...(state.files.length ? [ui.row({ key: "peer-files", w: "full", wrap: true, gap: 5 },
               state.files.map((file, i) => ui.row({
@@ -649,25 +703,35 @@ module.exports = ({
                   size: "small", variant: "ghost-muted", disabled: state.sending,
                   onPress: () => { state.files = state.files.filter((f) => f !== file); refresh() } }),
               ])))] : []),
-            ui.field({
+            ui.row({ w: "full", px: 8 }, [ui.field({
               key: "side-text-" + t.id, label: tr("Сообщение во втором чате", "Side chat message"),
               editor: state.editor, w: "full", multiline: true, variant: "bare",
-              minH: 36, maxH: 140, onSubmit: submit,
-              placeholder: tr("Добавьте последующее сообщение…", "Add a follow-up…"),
-            }),
-            ui.row({ w: "full", gap: 3, align: "center", wrap: true }, [
-              icon("peer-attach", "calm-clip", tr("Прикрепить файлы", "Attach files"), () => attach(t, state)),
-              btn("peer-agent", t.agent ? t.agent[0].toUpperCase() + t.agent.slice(1) : tr("Агент", "Agent"), () => choose(t, state, "agent")),
-              ui.row({
-                key: "peer-model", role: "button", focusable: true, cursor: "pointer", radius: 8, hover: "surface-2",
-                label: tr("Выбрать модель", "Choose model"), help: [provider, model].filter(Boolean).join(" / "),
-                grow: 1, shrink: true, minW: 78, h: 28, px: 6, align: "center", gap: 4, onPress: () => choose(t, state, "model"),
-              }, [
-                ui.text(model || tr("Модель", "Model"), { size: 13, weight: "medium", color: "text-chrome", shrink: true, truncate: true }),
-                ui.icon("chevron-down", { size: 12, color: "icon-weak" }),
+              minH: 30, maxH: 140, onSubmit: submit, keys: state.suggest.keys(),
+              placeholder: turns.length ? tr("Добавьте следующее сообщение, / — команды, @ — контекст…", "Add a follow-up, / for commands, @ for context…") : tr("Спросите что угодно, / — команды, @ — контекст…", "Ask anything, / for commands, @ for context…"),
+            })]),
+            ui.row({ w: "full", gap: 4, align: "center", wrap: true }, [
+              icon("peer-attach", "plus", tr("Прикрепить файлы", "Attach files"), () => attach(t, state)),
+              ...(props.showAgent ? [btn("peer-agent", upper(t.agent) || tr("Агент", "Agent"), () => choose(t, state, "agent"))] : []),
+              ui.row({ grow: 1, shrink: true, minW: 72, align: "center" }, [
+                ui.row({
+                  key: "peer-model", role: "button", focusable: true, cursor: "pointer", radius: 6, hover: "surface-2",
+                  label: tr("Выбрать модель", "Choose model"), help: [provider, model].filter(Boolean).join(" / "),
+                  shrink: true, minW: 0, h: 28, px: 6, align: "center", gap: 6, onPress: () => choose(t, state, "model"),
+                }, [
+                  ...(!narrow && provider ? [ui.text((provider === "openai" ? "OpenAI" : upper(provider)) + "  /", { size: 13, color: "text-muted", truncate: true, shrink: true })] : []),
+                  ui.text(model || tr("Модель", "Model"), { size: 13, weight: "medium", color: "text-chrome", shrink: true, truncate: true }),
+                  ...(!t.modelId ? [ui.icon("chevron-down", { size: 12, color: "icon-weak" })] : []),
+                ]),
+                ...(t.modelId ? [ui.row({ key: "peer-variant", role: "button", focusable: true, cursor: "pointer",
+                  label: tr("Режим модели", "Model variant"), h: 28, radius: 6, hover: "surface-2", gap: 4,
+                  align: "center", pr: 4, onPress: () => choose(t, state, "variant") }, [
+                  ...(!compact ? [ui.text(upper(t.variant) || tr("Режим", "Mode"), { size: 13, color: "text-muted" })] : []),
+                  ui.icon("chevron-down", { size: 12, color: "icon-weak" }),
+                ])] : []),
               ]),
-              ...(t.modelId ? [btn("peer-variant", t.variant || tr("Режим", "Mode"), () => choose(t, state, "variant"))] : []),
+              ...(typeof ui.calmChatAccess === "function" ? [ui.calmChatAccess({ sessionId: t.id, wide: !narrow })] : []),
               dictate("peer-" + sessionKey(t), (text) => {
+                if (!alive(t) || current()?.id !== s.id || (fixed || peers.get(sessionKey(s))) !== t.id) return false
                 const prev = state.editor.Text()
                 state.editor.SetText(prev + (prev ? " " : "") + text)
                 refresh()
@@ -681,7 +745,7 @@ module.exports = ({
                 onPress: disabled ? undefined : submit,
               }, [ui.icon("arrow-up", { size: 16, color: "icon-on-accent" })]),
             ]),
-          ]),
+          ])]),
         ]),
         ...(state.error ? [label("error", state.error)] : []),
       ])

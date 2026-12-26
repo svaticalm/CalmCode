@@ -16,7 +16,7 @@ use crate::shell;
 const SECTION: TextStyle = opencode_ui::style::UI_MED;
 /// `settings-row-description`: 13 on 18 at 440 so multi-line descriptions wrap cleanly without negative margin pull.
 const BODY: TextStyle = TextStyle::new(13.0, 440.0).lh(18.0).tracking(-0.04);
-const ROW_TITLE: TextStyle = TextStyle::new(14.0, 590.0).lh(19.0).tracking(-0.15);
+const ROW_TITLE: TextStyle = TextStyle::new(14.0, 590.0).lh(20.0).tracking(-0.15);
 
 /// The Settings screen in a panel `size` points large (0 when not measured yet).
 pub fn page<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, size: (f32, f32)) -> El {
@@ -35,8 +35,8 @@ pub fn settings_card<'a, K: AsRef<str>, D: AsRef<str>>(p: &Pal, key: &str, items
 /// Each setting keeps its own reveal target and card, including wrapped controls.
 #[inline(never)]
 pub fn list(p: &Pal, key: &str, rows: Vec<El>) -> El {
-    col().key(key).w_full().gap(7.0).children(rows.into_iter().map(|r|
-        col().w_full().px(20.0).radius(15.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted)).child(r)
+    col().key(key).w_full().gap(opencode_ui::metrics::INLINE).children(rows.into_iter().map(|r|
+        col().w_full().px(if crate::compact() { opencode_ui::metrics::STACK } else { opencode_ui::metrics::CARD_INSET }).radius(opencode_ui::metrics::PANEL_RADIUS).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted)).child(r)
     ))
 }
 
@@ -104,9 +104,9 @@ fn setting_row(p: &Pal, key: &str, title: &str, about: Option<El>, control: El, 
     let copy = col().grow(1.0).shrink().min_w(0.0).gap(4.0).child(heading).children(about.map(|a| a.key("about")));
     if ROWS_WRAP.get() {
         let control = row().key("control").w_full().justify_end().child(control);
-        return with_prefixed_key("setting-", key, |k| col().key(k)).w_full().gap(16.0).py(20.0).child(copy.w_full()).child(control);
+        return with_prefixed_key("setting-", key, |k| col().key(k)).w_full().gap(opencode_ui::metrics::STACK).py(opencode_ui::metrics::INSET).child(copy.w_full()).child(control);
     }
-    let r = with_prefixed_key("setting-", key, |k| row().key(k)).w_full().gap(22.0).py(15.0);
+    let r = with_prefixed_key("setting-", key, |k| row().key(k)).w_full().gap(opencode_ui::metrics::CARD_INSET).py(opencode_ui::metrics::INSET);
     // `data-align="start"` is `align-items: flex-start` (`settings.css:819`): the control keeps
     // its own height beside a taller description rather than stretching to it.
     let r = if centred { r.center_y() } else { r.items_start() };

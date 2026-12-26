@@ -428,6 +428,9 @@ fn composer_body_hash(
         (crate::speech::listening(s), dictation_stamp(s), s.settings.spellcheck),
     )
         .hash(&mut h);
+    // A cached body can otherwise skip the trailing toolbar entirely while a chat is idle.
+    // Include the same slot dependencies for drafts, sessions and the dock surrounding them.
+    crate::plugin_host::ui::slots::slot_surfaces_version(s, opencode_plugin_spec::SlotName::ComposerToolbar).hash(&mut h);
     (
         (
             route_kind,

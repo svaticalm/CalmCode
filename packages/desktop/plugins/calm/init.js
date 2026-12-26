@@ -677,7 +677,7 @@ module.exports = plugin.defineWindow((ctx) => {
       ...usage(s),
     ]
     const metric = (title, n) =>
-      ui.col({ grow: 1, shrink: true, minW: 0, gap: 5 }, [
+      ui.col({ grow: 1, shrink: true, minW: 0, gap: 4 }, [
         ui.text(title, { size: 12, color: "text-muted", truncate: true }),
         ui.text(String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " "), {
           size: 18,
@@ -689,7 +689,7 @@ module.exports = plugin.defineWindow((ctx) => {
     if (s.usage)
       rows.push(
         heading("tokens", tr("Последний ответ · токены", "Last reply · tokens")),
-        ui.row({ key: "stats", w: "full", gap: 12, py: 12, px: 14, radius: 9, fill: "surface-selected" }, [
+        ui.row({ key: "stats", w: "full", gap: 12, py: 12, px: 16, radius: 8, fill: "surface-selected" }, [
           metric(tr("Вход", "Input"), s.usage.input),
           metric(tr("Выход", "Output"), s.usage.output),
           metric(tr("Кеш", "Cache"), s.usage.cacheRead),
@@ -723,7 +723,7 @@ module.exports = plugin.defineWindow((ctx) => {
         : t.lastErrorStatus
           ? tr("Ошибка", "Error")
           : tr("Ожидает", "Idle")
-      const controls = ui.row({ align: "center", gap: 5 }, [
+      const controls = ui.row({ align: "center", gap: 8 }, [
         ...(t.busy ? [ui.box({ w: 7, h: 7, radius: 4, fill: "accent", loop: view.reducedMotion ? undefined : "blink:2.1:0.38" })] : []),
         ...(t.id !== s.id
           ? [

@@ -427,7 +427,8 @@ fn build_list_results(p: &Pal, total_servers: usize, rows: Vec<El>) -> El {
     // populated rows use `.command-palette-compact` (`padding: 0 6px 6px`, `gap: 2px`).
     if rows.is_empty() {
         let words = if total_servers > 0 { opencode_i18n::t!("dialog.mcp.search.empty") } else { opencode_i18n::t!("dialog.mcp.empty") };
-        return row().key("mcp-empty").w_full().min_h(dlg::COMPACT_EMPTY_H).center().child(text(words).font(UI).color(p.muted));
+        return row().key("mcp-empty").w_full().px(opencode_ui::metrics::INSET).min_h(dlg::COMPACT_EMPTY_H).center()
+            .child(text(words).font(UI).color(p.muted).wrap_anywhere().shrink());
     }
     dlg::compact_results_col("mcp-results").role("listbox").label_static(opencode_i18n::t!("dialog.mcp.search.placeholder")).children(rows)
 }
@@ -439,8 +440,8 @@ fn server_row_shell(p: &Pal, m: &McpServer, active: bool, tall: bool, trailing: 
         .focus_selected(active)
         .w_full();
     let r = if tall { r.min_h(44.0).py(8.0) } else { r.h(28.0) };
-    r.px(6.0)
-        .gap(16.0)
+    r.px(opencode_ui::metrics::PICKER_PAD)
+        .gap(opencode_ui::metrics::STACK)
         .center_y()
         .radius(6.0)
         .fill(if active { p.hover } else { Color::TRANSPARENT })

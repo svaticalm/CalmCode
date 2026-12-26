@@ -102,8 +102,8 @@ pub const COMPACT_TIME_STYLE: TextStyle = TextStyle::new(11.0, 440.0).lh(16.0).t
 #[derive(Clone, Copy)]
 pub struct SearchRowMetrics { pub h: f32, pub pl: f32, pub pr: f32, pub gap: f32 }
 
-pub const COMPACT_SEARCH_ROW: SearchRowMetrics = SearchRowMetrics { h: 28.0, pl: 6.0, pr: 6.0, gap: 6.0 };
-pub const COMPACT_SEARCH_ROW_WIDE: SearchRowMetrics = SearchRowMetrics { h: 28.0, pl: 8.0, pr: 6.0, gap: 8.0 };
+pub const COMPACT_SEARCH_ROW: SearchRowMetrics = SearchRowMetrics { h: 28.0, pl: crate::metrics::PICKER_PAD, pr: crate::metrics::PICKER_PAD, gap: crate::metrics::INLINE };
+pub const COMPACT_SEARCH_ROW_WIDE: SearchRowMetrics = SearchRowMetrics { h: 28.0, pl: crate::metrics::PICKER_PAD, pr: crate::metrics::PICKER_PAD, gap: crate::metrics::STACK };
 
 /// Element keys and accessibility label for [`compact_dialog_card`].
 #[derive(Clone, Copy)]
@@ -256,19 +256,19 @@ pub fn dialog_back_button(p: &Pal, key: &'static str) -> El {
 
 /// Compact list group heading (`30 pt` tall, `8 pt` horizontal padding, `10 pt` above / `2 pt` below).
 pub fn compact_group_heading(p: &Pal, key: &'static str, title: &'static str) -> El {
-    row().key(key).h(COMPACT_SECTION_H).px(8.0).pt(10.0).pb(2.0).center_y().child(text(title).font(COMPACT_SECTION_STYLE).color(p.faint))
+    row().key(key).h(COMPACT_SECTION_H).px(crate::metrics::PICKER_PAD).pt(10.0).pb(2.0).center_y().child(text(title).font(COMPACT_SECTION_STYLE).color(p.faint))
 }
 
 /// Compact section/description bar (`30 pt` tall, `14 pt` horizontal padding, optional trailing control).
 pub fn compact_section_bar(p: &Pal, key: &'static str, note: &'static str, trailing: Option<El>) -> El {
-    row().key(key).w_full().h(COMPACT_SECTION_H).px(14.0).pt(10.0).pb(2.0).gap(8.0).center_y()
+    row().key(key).w_full().h(COMPACT_SECTION_H).px(crate::metrics::INSET).pt(10.0).pb(2.0).gap(8.0).center_y()
         .child(text(note).font(COMPACT_SECTION_STYLE).color(p.faint).truncate().grow(1.0).shrink().min_w(0.0))
         .children(trailing)
 }
 
 /// Centered `120 pt` empty-state block (`search-list-empty`).
 pub fn compact_empty_box(p: &Pal, key: &'static str, message: Option<&'static str>) -> El {
-    col().key(key).w_full().h(COMPACT_EMPTY_H).px(16.0).center().gap(8.0)
+    col().key(key).w_full().h(COMPACT_EMPTY_H).px(crate::metrics::INSET).center().gap(crate::metrics::INLINE)
         .children(message.map(|_| icon(&ic::MAGNIFYING_GLASS, 20.0).color(p.icon_muted)))
         .children(message.map(|msg| text(msg).role("status").font(UI).color(p.muted).wrap()))
 }
@@ -279,14 +279,14 @@ pub fn compact_empty_results(p: &Pal, results_key: &'static str, empty_key: &'st
 }
 
 /// Standard `.command-palette-compact` results column (`6 pt` horizontal/bottom padding, `2 pt` gap).
-pub fn compact_results_col(key: &'static str) -> El { col().key(key).w_full().px(6.0).pb(6.0).gap(COMPACT_ROW_GAP) }
+pub fn compact_results_col(key: &'static str) -> El { col().key(key).w_full().px(crate::metrics::PICKER_EDGE).pb(crate::metrics::PICKER_EDGE).gap(COMPACT_ROW_GAP) }
 
 /// Content height of `count` uniform `COMPACT_ROW_H` rows inside [`compact_results_col`].
 pub fn compact_rows_height(count: usize) -> f32 { count as f32 * (COMPACT_ROW_H + COMPACT_ROW_GAP) - COMPACT_ROW_GAP + 6.0 }
 
 /// Compact search-list option row (`32 pt` tall, `8/6 pt` horizontal padding, `6 pt` corners).
 pub fn compact_option_row(p: &Pal, key: String, label: String, active: bool, gap: f32) -> El {
-    row().key(key).role("option").label(label).focus_selected(active).w_full().h(COMPACT_ROW_H).pl(8.0).pr(6.0).gap(gap).center_y().radius(6.0)
+    row().key(key).role("option").label(label).focus_selected(active).w_full().h(COMPACT_ROW_H).px(crate::metrics::PICKER_PAD).gap(gap).center_y().radius(crate::metrics::CONTROL_RADIUS)
         .fill(if active { p.row_active } else { Color::TRANSPARENT }).transition(Transition::none()).motion(Spring::NONE)
 }
 
@@ -304,9 +304,9 @@ fn compact_listbox_scroll_inner(key: &'static str, label: &'static str, p: &Pal,
 /// `.command-palette-compact` dialog card (`12 pt` rounded `p.bg_base` surface with `p.overlay`
 /// elevation, search wrapper, `::after` hairline, optional section bar, and scrollable body).
 pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: El, section: Option<El>, scroll: El) -> El {
-    col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(14.0).box_shadow(Pal::ring_in(p.border_muted))
+    col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(crate::metrics::PANEL_RADIUS).box_shadow(Pal::ring_in(p.border_muted))
         .fill(p.bg_base).elevate(p.overlay).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
-        .child(col().key(card.search).w_full().pt(6.0).px(6.0).child(search))
+        .child(col().key(card.search).w_full().pt(crate::metrics::PICKER_EDGE).px(crate::metrics::PICKER_EDGE).child(search))
         .child(rune::hairline(p.border).key(card.divider).w_full().mt(6.0).mb(2.0))
         .children(section)
         .child(scroll.shrink().min_h(0.0))
@@ -361,4 +361,11 @@ pub fn compact_modal_layer(scrim_key: &'static str, p: &Pal, size: DialogSize, w
             top_above_safe + size.top(eff_h),
         ),
     ]
+}
+
+/// Keep the recovery action visible even when a provider returns a multi-line trace.
+pub fn diagnostic<S: 'static>(p: &Pal, key: &'static str, content: El) -> El {
+    let area = col().w_full().padding(crate::metrics::STACK)
+        .radius(crate::metrics::CONTROL_RADIUS).fill(p.danger.alpha(0.08));
+    area.child(crate::scroller::scroller(key).build::<S>(p, col().w_full().max_h(120.0), content))
 }
