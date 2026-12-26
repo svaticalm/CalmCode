@@ -28,10 +28,10 @@ try {
         $ErrorActionPreference = 'Stop'
         $PSNativeCommandUseErrorActionPreference = $true
         Set-Location $repo
-        bun install --ignore-scripts --frozen-lockfile --filter opencode --filter '@opencode/cli' --filter '@opencode/script'
-        bun "$repo\calmcode\website\build.ts"
+        bun install --ignore-scripts --frozen-lockfile --filter opencode --filter '@opencode/cli' --filter '@opencode/script' 2>&1 | ForEach-Object { "$_" }
+        bun "$repo\calmcode\website\build.ts" 2>&1 | ForEach-Object { "$_" }
         Set-Location "$repo\packages\cli"
-        bun run build --single --skip-install --skip-web-ui
+        bun run build --single --skip-install --skip-web-ui 2>&1 | ForEach-Object { "$_" }
     }
     $cliJob = $null
     if ($ParallelCli) {
