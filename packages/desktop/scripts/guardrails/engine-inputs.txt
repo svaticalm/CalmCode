@@ -1,8 +1,8 @@
 # Written by scripts/guardrails/engine-revision.mjs --write: the engine's inputs at this ENGINE_REVISION.
 # Inputs: apps/browser-engine, crates/browser-policy, crates/browser-extensions/src/icon.rs, crates/browser-extensions/src/integrity.rs, crates/browser-extensions/src/manifest.rs, crates/browser-pane/src/device.rs
-# same-revision: cfg-gate native-only helpers off wasm32 in browser-policy; native opencode-browser-engine sources and bytes are unchanged
+# same-revision: Only cookie 0.18.3 in the browser lockfile changed. cargo tree --locked --all-features --target all -i cookie finds no active dependency, so engine code and protocol are unchanged.
 revision 76
-8687a88fbeedbb2fae93fb890b478664013e66db apps/browser-engine/Cargo.lock
+2cf7363003feb1bf796cb5675f5e8cf5e0360b5a apps/browser-engine/Cargo.lock
 6807d7f3da36e142150f684017743d59682c5682 apps/browser-engine/Cargo.toml
 528bfc2bc7bfcd5183505505f91f9750e57e325b apps/browser-engine/build.rs
 a3defc5f8cfad8908ac2e1962ed06586ca21e7ae apps/browser-engine/entitlements.plist

@@ -24,7 +24,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --ignore-scripts --frozen-lockfile --filter opencode --filter '@opencode/cli' --filter '@opencode/script'
-      - run: python3 ci/desktop.py
+      - run: bun scripts/guardrails/run.mjs
+        working-directory: packages/desktop
       - run: bun calmcode/website/build.ts
       - run: bun run typecheck
         working-directory: packages/cli

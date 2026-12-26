@@ -1,6 +1,6 @@
 # CalmCode releases
 
-Push changes to dev. Pull requests and pushes check the CLI, desktop rules, localization, credentials and website links. Known diagnostics in desktop-baseline.txt are exact messages from 2.6.16. Remove each line when resolved. Do not refresh this file to pass CI.
+Push changes to dev. Pull requests and pushes check the CLI, desktop rules, localization, credentials and website links. All desktop guardrails must pass. Run `bun scripts/guardrails/run.mjs` from packages/desktop.
 
 Standard Windows runners compile Rust and package the app for dev, human PRs, stable tags and manual builds. Dependabot runs the fast checks. The public website publishes from dev after Linux validation. The server verifies the GitHub identity, repository, workflow, ref, event and revision. No PR can deploy. Set the DEPLOY_ENABLED Actions variable to false to pause publication.
 

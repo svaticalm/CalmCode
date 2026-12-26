@@ -6,6 +6,18 @@ pub use session_view::composer::ComposerHost;
 use super::*;
 use opencode_i18n::t;
 
+fn dictation_stamp(s: &App) -> u64 {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        s.kernel.slots.version(&crate::dictation::DICTATION)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = s;
+        0
+    }
+}
+
 mod dock;
 mod keys;
 mod scroll;
@@ -171,7 +183,7 @@ fn sidebar_shows_draft_title(s: &App) -> bool {
 fn composer_on_change_guards(s: &App) -> (u64, u64, u64, u64, u64, u64, u64) {
     let slots = &s.kernel.slots;
     (
-        dock::dictation_stamp(s),
+        dictation_stamp(s),
         crate::plugin_host::services::composer_state::ghost_version(s),
         slots.version(&crate::tab_hints::TAB_HINTS),
         slots.version(&crate::add_menu::ADD_MENU),
