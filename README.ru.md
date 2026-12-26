@@ -1,66 +1,64 @@
-<div align="center">
-  <img src="calmcode/assets/calmcode.png" alt="" width="76">
-  <h1>CalmCode</h1>
-  <p>CalmCode — открытый AI coding harness для Windows. Он даёт модели доступ к файлам проекта, терминалу и инструментам MCP. Запускайте агентов параллельно в отдельных рабочих деревьях Git и проверяйте изменения рядом с чатом.</p>
-  <p><a href="README.md">English</a> · <b>Русский</b></p>
-  <p><strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe">Скачать для Windows x64</a></strong> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/">Сайт</a> &nbsp;·&nbsp; <a href="https://calmcode.svatic.com/docs/">Документация</a> &nbsp;·&nbsp; <a href="#сборка-для-windows">Сборка</a> &nbsp;·&nbsp; <a href="https://github.com/svaticalm/CalmCode/issues">Обсуждение</a></p>
-</div>
+<p align="center">
+  <a href="https://calmcode.svatic.com/ru/"><img src="calmcode/assets/calmcode.png" alt="CalmCode" width="82" height="82"></a>
+</p>
 
-![Разбор ошибки переподключения в CalmCode. Слева чаты проектов, под сообщением выбор разрешений](calmcode/assets/chat-ru.png)
+<h1 align="center">CalmCode</h1>
+<p align="center"><strong>Открытая среда для разработки с ИИ-агентами на Windows.</strong></p>
+<p align="center">
+  <strong><a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe">Скачать для Windows x64</a></strong> ·
+  <a href="https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip">ZIP без установки</a> ·
+  <a href="https://github.com/svaticalm/CalmCode/releases/latest">Последний релиз</a>
+</p>
+<p align="center">
+  <a href="https://calmcode.svatic.com/ru/">Сайт</a> ·
+  <a href="https://calmcode.svatic.com/ru/docs/">Документация</a> ·
+  <a href="#calmdev">CalmDev</a> ·
+  <a href="#сборка-из-исходников">Сборка из исходников</a> ·
+  <a href="https://github.com/svaticalm/CalmCode/issues">Ошибки и предложения</a>
+</p>
+<p align="center"><a href="README.md">English</a> · <strong>Русский</strong></p>
 
-## От задачи до проверки кода
+CalmCode связывает выбранную модель с вашим репозиторием, терминалом и инструментами MCP. Можно поручить агентам разные задачи в отдельных рабочих деревьях Git, открыть второй чат для ревью и сравнить изменения перед слиянием.
 
-Допустим, после выхода из спящего режима приложение теряет связь с сервером. Нужно исправить ошибку, написать тест и проверить решение. Откройте репозиторий в CalmCode и нажмите **Ctrl+Shift+J**. В рабочем центре можно распределить работу между агентами или продолжить в одном чате.
+[![Проверка кода в CalmCode с деревом проектов и настройками чата](calmcode/assets/navigation-ru.png)](https://calmcode.svatic.com/ru/docs/interface/navigation/)
 
-- **Раздайте задачи.** Разработчик и тестировщик получат отдельные рабочие копии Git с одного коммита. Каждый меняет свои файлы. Вы проверяете разницу и решаете, что объединить.
-- **Откройте два чата рядом.** Перетащите вкладку вправо. Пока один агент ищет причину ошибки, во втором чате можно проверить предложенное исправление.
-- **Вернитесь к нужному месту.** Перейдите к старому запросу по шкале чата, сохраните ответ в закладках или найдите разговор через поиск. Заметки и план проекта привязаны к папке.
-- **Отмените правки за один ход.** Перед отменой проверьте список файлов. История чата и индекс Git сохранятся.
+## Работа с агентами
 
-<details>
-<summary><strong>Посмотреть рабочий центр и заметки проекта</strong></summary>
-
-![Заметки проекта в рабочем центре CalmCode](calmcode/assets/center-ru.png)
-
-</details>
-
-## Что ещё умеет CalmCode
-
-| Возможность | Как пользоваться |
+| Возможность | Как это работает |
 | --- | --- |
-| Разрешения чата | Нажмите на замок рядом с полем ввода. Можно запрашивать подтверждение, следовать настройкам проекта или дать полный доступ в этом чате. Обязательные подтверждения сохраняются. |
-| Диктовка | Продиктуйте запрос и проверьте текст перед отправкой. Whisper распознаёт речь и определяет язык на вашем компьютере. |
-| Скиллы | Сохраните порядок проверки кода в `SKILL.md`. Агент сможет использовать его и в следующих сессиях. |
-| Расход и лимиты | Введите `/usage`. Заполнение контекста и доступный остаток подписки показаны отдельно, если провайдер передаёт эти данные. |
-| Уведомления | Для каждого события можно выбрать звук или тишину. Calm · Finish звучит в конце работы, Calm · Drop — когда нужно ваше внимание. |
+| [**Параллельная работа**](https://calmcode.svatic.com/ru/docs/interface/workspace/) | Откройте рабочее пространство через **Ctrl+Shift+J**. Запустите агентов от одного коммита в разных рабочих деревьях и сравните два решения. |
+| [**Второй чат**](https://calmcode.svatic.com/ru/docs/interface/beside/) | Команда `/beside` открывает соседнюю сессию. Для каждого чата можно выбрать своего агента, модель и режим. |
+| [**Контрольные точки**](https://calmcode.svatic.com/ru/docs/checkpoints/) | Перед откатом проверьте список файлов — там могут быть и ваши правки. История чата и индекс Git сохранятся. Бинарные файлы откатить нельзя. |
+| [**Разрешения**](https://calmcode.svatic.com/ru/docs/permissions/) | Настройте, когда чат должен запрашивать подтверждение. До выдачи доступа можно проверить команду и пути файлов. |
+| [**MCP**](https://calmcode.svatic.com/ru/docs/mcp/) · [**Навыки**](https://calmcode.svatic.com/ru/docs/skills/) | Подключайте внешние инструменты через MCP и сохраняйте повторяемые сценарии проекта в `SKILL.md`. |
+| [**Локальная диктовка**](https://calmcode.svatic.com/ru/docs/interface/voice/) | Whisper определяет язык и распознаёт речь на компьютере. Текст попадает в черновик, где его можно поправить. |
 
-## Задачи CalmDev рядом с чатом
+## CalmDev
 
-В **Настройках → Приложения** подключите [CalmDev](https://calmdev.svatic.com/) и выберите проект для текущей папки. Введите **`/calmdev`**. В боковой панели можно найти задачу по названию или коду, привязать её к сессии или добавить код в черновик без отправки.
+Команда **`/calmdev`** открывает задачи [CalmDev](https://calmdev.svatic.com/ru/) рядом с чатом. Привяжите задачу к сессии или добавьте её код в черновик. С правом записи агент может обновить задачу и отправить отчёт на проверку.
 
-Подключать CalmDev необязательно. Если настроить MCP, агент сможет сам создавать задачи, менять статусы и сдавать отчёты в пределах выданных прав.
+Подключите аккаунт в разделе **Настройки → Приложения**. Выберите проект в разделе **Настройки проекта → CalmDev**. Права задаются для каждой папки отдельно. [Инструкция](https://calmcode.svatic.com/ru/docs/calmdev/)
 
 ## Установка на Windows
 
-[Скачайте установщик для Windows x64](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe) и запустите его. CalmCode появится в меню «Пуск». Права администратора не нужны.
+Используйте [установщик](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Setup-x64.exe) или распакуйте весь [ZIP](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip) и запустите **CalmCode.exe**. У сборки нет подписи издателя. Контрольные суммы опубликованы в [SHA256SUMS.txt](https://github.com/svaticalm/CalmCode/releases/latest/download/SHA256SUMS.txt).
 
-[Скачайте ZIP для Windows x64](https://github.com/svaticalm/CalmCode/releases/latest/download/CalmCode-Windows-x64.zip), распакуйте всю папку и запустите **CalmCode.exe**. Установщик не нужен. Сборка без цифровой подписи. На [странице релиза](https://github.com/svaticalm/CalmCode/releases/latest) есть контрольные суммы SHA-256.
+Подключите [провайдера моделей](https://calmcode.svatic.com/ru/docs/models/). Доступ к моделям и их стоимость зависят от провайдера. Проверить обновления можно в **Настройки → О программе**.
 
-С версии 2.6.8 CalmCode проверяет GitHub при запуске и каждые шесть часов. В разделе **Настройки → О приложении** можно проверить обновления вручную или отключить автопроверку. После загрузки сохраните работу и нажмите «Перезапустить». С версии 2.6.7 нужно обновиться вручную один раз.
+<details>
+<summary><strong>Дополнительно · Настройка диктовки</strong></summary>
 
-1. Нажмите **Добавить проект** и выберите папку, которой доверяете.
-2. Подключите провайдера модели или войдите через ChatGPT. Условия доступа и стоимость определяет провайдер.
-3. Создайте сессию и попробуйте запрос *«Найди код переподключения и покажи, где лучше добавить тест. Пока ничего не меняй».*
-
-Для диктовки установите Python 3.13 x64 и выполните команду **в папке готовой сборки**. При первом запуске установщик скачает модель распознавания речи и зависимости.
+Установите Python 3.13 x64 и PowerShell 7. Для загрузки речевой модели и зависимостей выполните команду из папки установленного CalmCode.
 
 ```powershell
 .\install-voice.ps1 -InstallDir $PWD.Path
 ```
 
-## Сборка для Windows
+</details>
 
-Для сборки под **Windows x64** понадобятся Git, PowerShell 7, Bun 1.4.4, Rust 1.99.1 с MSVC и Visual Studio C++ Build Tools с Windows SDK.
+## Сборка из исходников
+
+**Windows x64** · Git · PowerShell 7 · Bun 1.4.4 · Rust 1.99.1 (MSVC) · Visual Studio C++ Build Tools · Windows SDK
 
 ```powershell
 git clone https://github.com/svaticalm/CalmCode.git
@@ -68,10 +66,8 @@ cd CalmCode
 pwsh -File .\calmcode\build.ps1
 ```
 
-[Скрипт сборки](calmcode/build.ps1) выведет путь к папке. Запустите в ней **CalmCode.exe**. Оставьте рядом `calmcode-cli.exe`, `calmcode-cli.version`, `bin` и `plugins`. Сборка для разработки распространяется без цифровой подписи.
+[Скрипт сборки](calmcode/build.ps1) выведет путь к готовой папке. Оставьте рядом с **CalmCode.exe** файлы `calmcode-cli.exe`, `calmcode-cli.version` и каталоги `bin` и `plugins`.
 
-[Установка](https://calmcode.svatic.com/docs/installation/) · [Руководство для Windows](calmcode/WINDOWS.md)
+## Авторы и лицензия
 
-## Автор и лицензия
-
-CalmCode — независимый проект [svatic](https://github.com/svaticalm) на основе [OpenCode](https://github.com/anomalyco/opencode/tree/fc932c8cc17b4fe9120c5d5fa2b24de9ec6b6f06). Спасибо всем, кто работал над исходным проектом. Уведомление об авторских правах сохранено в [лицензии MIT](LICENSE).
+CalmCode — независимый проект [svatic](https://github.com/svaticalm) на основе [OpenCode](https://github.com/anomalyco/opencode/tree/fc932c8cc17b4fe9120c5d5fa2b24de9ec6b6f06). Исходное уведомление об авторских правах сохранено в [лицензии MIT](LICENSE).
