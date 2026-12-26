@@ -1,5 +1,12 @@
 # CalmCode releases
 
+## v2.6.18
+
+- Find tasks in the CalmDev side panel by title, key or stage. The Mine filter includes tasks you share with other assignees.
+- Expand a task to read its description, checklist, acceptance criteria and blocking dependencies. Preview linked knowledge base pages without leaving your chat.
+- Link a task to the current chat, add its key to a draft or open it in CalmDev from the expanded row. Viewing a task does not change its status.
+- Windows builds now cache Rust dependencies and compile the CLI in parallel. Releases can reuse a verified package from the same commit.
+
 ## v2.6.17
 
 - Updated dependencies to address security advisories in file matching, WebSocket handling and build tools.
