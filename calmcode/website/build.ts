@@ -68,7 +68,7 @@ const index = ["ru", "en"].flatMap((lang) => {
         lead: topic[1],
         prompt: topic[2],
         version,
-        url: `${lang === "en" ? "/en" : ""}/docs/${p.path}/`,
+        url: `${lang === "en" ? "/en" : "/ru"}/docs/${p.path}/`,
       }
     })
 })
@@ -101,7 +101,7 @@ for (const lang of ["ru", "en"]) {
   const en = lang === "en"
   const t = (ru: string, eng: string) => (en ? eng : ru)
   const entries = index.filter((p) => p.lang === lang)
-  const prefix = en ? "/en" : ""
+  const prefix = "/" + lang
   for (const revision of ["", `/v/${version}`]) {
     const home = `${revision}${prefix}/`
     const docs = home + "docs/"
@@ -113,9 +113,9 @@ for (const lang of ["ru", "en"]) {
       )
       .join("")
     const render = async (path: string, title: string, body: string) => {
-      const alt = revision + (en ? "" : "/en") + path.slice(home.length - 1)
+      const alt = revision + (en ? "/ru" : "/en") + path.slice(home.length - 1)
       const canonical = path === docs ? entries[0].url : path.slice(revision.length)
-      const other = en ? canonical.slice(3) : "/en" + canonical
+      const other = (en ? "/ru" : "/en") + canonical.slice(3)
       const description = esc(entries.find(p => p.url === canonical)?.lead ?? t(
         "CalmCode — открытый AI coding harness для Windows. Подключите модель, запускайте агентов в отдельных рабочих деревьях Git и проверяйте код рядом с чатом.",
         "CalmCode is an open-source AI coding harness for Windows. Run parallel agents in Git worktrees, connect MCP tools and review diffs alongside chat."))
@@ -137,6 +137,7 @@ for (const lang of ["ru", "en"]) {
       routes.add(path)
       links.push(...Array.from(html.matchAll(/(?:href|src)="(\/[^"]*)"/g), (m) => m[1]))
       await write(path + "index.html", html)
+      if (en) await write(revision + path.slice(revision.length + prefix.length) + "index.html", html)
     }
     const tools = [
       ["pair","interface/beside",t("Второй чат", "Side chat"),t("Откройте рядом две сессии. В одной агент правит код, в другой можно обсудить тесты с другой моделью.", "Keep two sessions side by side. Let one agent edit the code while you plan tests with another model.")],
@@ -255,10 +256,10 @@ for (const lang of ["ru", "en"]) {
     }
   }
 }
-for (const prefix of ["", "/en"]) {
+for (const prefix of ["", "/en", "/ru"]) {
   const path = prefix + "/compare/"
-  routes.add(path)
-  await write(path + "index.html", Bun.file(join(root, prefix ? "compare-en.html" : "compare-ru.html")))
+  if (prefix) routes.add(path)
+  await write(path + "index.html", Bun.file(join(root, prefix !== "/ru" ? "compare-en.html" : "compare-ru.html")))
 }
 await write("compare.css", Bun.file(join(root, "compare.css")))
 await write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)

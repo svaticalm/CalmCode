@@ -10,6 +10,12 @@ const dialog = $("dialog")
 const input = $("input")
 const list = $("dialog section")
 const revision = location.pathname.match(/^\/v\/[^/]+/)?.[0] || ""
+const relativePath = location.pathname.slice(revision.length)
+if (!/^\/(en|ru)\//.test(relativePath) && localStorage.getItem("siteLanguage") === "ru")
+  location.replace(revision + "/ru" + relativePath + location.search + location.hash)
+document.addEventListener("click", event => {
+  if (event.target.closest("header #find + a")) localStorage.setItem("siteLanguage", en ? "ru" : "en")
+})
 const key = `manual:${root.lang}:${revision}:${$("footer a").textContent}`
 let pages = []
 const normalize = (value) => value.toLowerCase().replaceAll("ё", "е")
@@ -48,7 +54,7 @@ $("#find").onclick = async () => {
     const res = await fetch(revision + "/docs/index.json", { cache: "no-cache" })
     const entries = await res.json()
     pages = entries.filter(
-      (p) => p.lang === root.lang && /^\/(en\/)?docs\/[a-z/-]+$/.test(p.url) && key.endsWith(" " + p.version),
+      (p) => p.lang === root.lang && /^\/(en|ru)\/docs\/[a-z/-]+$/.test(p.url) && key.endsWith(" " + p.version),
     )
     localStorage.setItem(key, JSON.stringify(pages))
     results()
@@ -115,7 +121,7 @@ if (menu) {
     if (!menu.contains(e.target) && !library.contains(e.target)) toggle(false)
   })
   // Keep the manual shell mounted while switching articles within one edition.
-  const prefix = revision + (en ? "/en" : "") + "/docs/"
+  const prefix = revision + (en ? "/en" : "/ru") + "/docs/"
   const cache = new Map()
   let currentPath = location.pathname
   let pending = 0
