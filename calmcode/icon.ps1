@@ -9,19 +9,23 @@ $icons = foreach ($size in 16,24,32,48,64,128,256) {
     $base.CloseFigure()
     $brush = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#242227'))
     $g.FillPath($brush,$base)
-    $pen = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#FFADCB'),20)
+    # Orbit: 256-unit symbol inset on the Windows tile.
+    $g.TranslateTransform(23,23)
+    $g.ScaleTransform(0.82,0.82)
+    $ink = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#FFADCB'))
+    $orbit = [Drawing.Drawing2D.GraphicsPath]::new()
+    $orbit.AddArc(17,17,222,222,60,240)
+    $orbit.AddArc(63,63,130,130,300,-240)
+    $orbit.CloseFigure()
+    $g.FillPath($ink,$orbit)
+    $orbit.Dispose()
+    $ink.Dispose()
+    $pen = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#FFADCB'),26)
     $pen.StartCap = 'Round'
     $pen.EndCap = 'Round'
-    # Match the 24-unit CALM_MARK path, with a two-unit inset in the Windows tile.
-    $g.TranslateTransform(20,20)
-    $g.ScaleTransform(9,9)
-    $pen.Width = 2.1
     $pen.LineJoin = 'Round'
-    $cx = 17 - [Math]::Sqrt(32)
-    $angle = [Math]::Asin(7/9) * 180 / [Math]::PI
-    $g.DrawArc($pen, [single]($cx-9), [single]3, [single]18, [single]18, [single]$angle, [single](360-2*$angle))
-    $g.DrawLines($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(13,9),[Drawing.PointF]::new(10,12),[Drawing.PointF]::new(13,15)))
-    $g.DrawLines($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(18,9),[Drawing.PointF]::new(21,12),[Drawing.PointF]::new(18,15)))
+    $g.DrawLines($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(139,97),[Drawing.PointF]::new(108,128),[Drawing.PointF]::new(139,159)))
+    $g.DrawLines($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(204,97),[Drawing.PointF]::new(235,128),[Drawing.PointF]::new(204,159)))
     $stream=[IO.MemoryStream]::new()
     $bmp.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
     [pscustomobject]@{Size=$size;Bytes=$stream.ToArray()}

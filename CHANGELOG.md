@@ -1,5 +1,10 @@
 # CalmCode releases
 
+## v2.6.15
+
+- Meet Orbit, the new CalmCode icon in the Windows app, installer, title bar and start screen.
+- Recognize the CalmDev connection by its matching Link symbol in the project and integration controls.
+
 ## v2.6.14
 
 - See element dimensions while writing a visual comment in the browser. Hover over the selector to inspect layout details.

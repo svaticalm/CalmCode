@@ -313,6 +313,6 @@ pub fn status_dot(p: &Pal, status: &str) -> El {
 
 pub static CALM_MARK: rune::Icon = rune::Icon {
     name: "calmcode",
-    view: 24.0,
-    body: r#"<path d="M17 5a9 9 0 1 0 0 14M13 9l-3 3 3 3m5-6 3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>"#,
+    view: 256.0,
+    body: r#"<path fill="currentColor" fill-rule="evenodd" d="M183.5 31.87 A111 111 0 1 0 183.5 224.13 L160.5 184.29 A65 65 0 1 1 160.5 71.71 Z"/><path fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="M139 97L108 128L139 159 M204 97L235 128L204 159"/>"#,
 };

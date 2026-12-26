@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M25 8a14 14 0 1 0 0 24"/>
-  <path d="M23.807 17.839L29.339 26.693L34.504 23.466A5.22 5.22 0 0 0 28.972 14.612Z" stroke-width="4.22"/>
-</svg>
+<svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><title>CalmDev</title><path fill-rule="evenodd" d="M156.73 20.78 A111 111 0 1 0 156.73 235.22 L144.82 190.79 A65 65 0 1 1 144.82 65.21 Z"/><g transform="translate(12 -2) rotate(-30 175 128) translate(175 128) scale(.93) translate(-175 -128)"><path fill-rule="evenodd" d="M120 73H179A55 55 0 0 1 179 183H120Z M154 106V150H178A22 22 0 0 0 178 106Z"/></g></svg>
