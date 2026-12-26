@@ -1,5 +1,11 @@
 # CalmCode releases
 
+## v2.6.17
+
+- Updated dependencies to address security advisories in file matching, WebSocket handling and build tools.
+- Refreshed the built-in plugin records so CalmCode and CalmDev commands are available during startup.
+- Added automated checks for Windows installers and portable archives before publication.
+
 ## v2.6.16
 
 - Use / commands and @ mentions in the second chat. Pick files, agents, skills and sessions without leaving the conversation.
