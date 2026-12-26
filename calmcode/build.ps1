@@ -1,6 +1,6 @@
 # Windows x64, PowerShell 7. Run with Bun 1.4.4, Rust 1.99.1 and Visual Studio C++ Build Tools.
 [CmdletBinding()]
-param([string]$BuildRoot = 'C:\CalmCodeBuild')
+param([string]$BuildRoot = 'C:\CalmCodeBuild', [switch]$ParallelCli)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $repo = Split-Path $PSScriptRoot
@@ -23,10 +23,22 @@ $env:OPENCODE_RUNE_VERSION = $env:OPENCODE_VERSION
 $env:OPENCODE_RUNE_SERVICE_FILE = 'service-calmcode.json'
 Push-Location $repo
 try {
-    bun install --ignore-scripts --frozen-lockfile --filter opencode --filter '@opencode/cli' --filter '@opencode/script'
-    bun "$PSScriptRoot\website\build.ts"
-    Set-Location "$repo\packages\cli"
-    bun run build --single --skip-install --skip-web-ui
+    $compileCli = {
+        param($repo)
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        Set-Location $repo
+        bun install --ignore-scripts --frozen-lockfile --filter opencode --filter '@opencode/cli' --filter '@opencode/script'
+        bun "$repo\calmcode\website\build.ts"
+        Set-Location "$repo\packages\cli"
+        bun run build --single --skip-install --skip-web-ui
+    }
+    $cliJob = $null
+    if ($ParallelCli) {
+        $cliJob = Start-Job -ScriptBlock $compileCli -ArgumentList $repo
+    } else {
+        & $compileCli $repo
+    }
     Set-Location "$repo\packages\desktop"
     cargo fetch --locked --target x86_64-pc-windows-msvc
     # Patch only CalmCode's dedicated dependency checkout. Verify the complete pinned revision.
@@ -60,6 +72,11 @@ try {
     }
     git -C $rune.FullName apply --reverse --check $resources
     cargo build --locked -p opencode-desktop --profile dev-fast --no-default-features --features knobs
+    if ($cliJob) {
+        Receive-Job $cliJob -Wait -ErrorAction Stop
+        if ($cliJob.State -ne 'Completed') { throw 'CLI build failed' }
+        Write-Host "CLI finished at $($cliJob.PSEndTime.ToUniversalTime().ToString('o'))"
+    }
     $output = Join-Path $BuildRoot ('CalmCode-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
     New-Item -ItemType Directory -Path $output | Out-Null
     Copy-Item "$env:CARGO_TARGET_DIR\dev-fast\opencode-desktop.exe" "$output\CalmCode.exe"
@@ -78,5 +95,6 @@ try {
     Copy-Item "$PSScriptRoot\install-voice.ps1","$PSScriptRoot\transcribe.py" $output
     Write-Output $output
 } finally {
+    if ($cliJob) { Remove-Job $cliJob -Force }
     Pop-Location
 }

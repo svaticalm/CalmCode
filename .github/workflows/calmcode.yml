@@ -6,10 +6,20 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: Build again even if this commit has a verified dev artifact
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   verify:
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
     concurrency:
       group: calmcode-verify-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/dev' && github.event_name == 'push' }}
@@ -19,7 +29,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - run: python3 ci/scan.py
+      - name: Choose Windows build or verified dev artifact
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_BUILD: ${{ inputs.force_build }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 ci/plan.py
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
@@ -33,7 +52,9 @@ jobs:
     concurrency:
       group: calmcode-windows-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/dev' && github.event_name == 'push' }}
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]') || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+    if: needs.verify.outputs.mode == 'build'
+    env:
+      CARGO_INCREMENTAL: '0'
     needs: verify
     runs-on: windows-2025
     timeout-minutes: 120
@@ -44,6 +65,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
+      - name: Restore Cargo, Rune and compiled dependencies
+        uses: actions/cache/restore@v4
+        id: rust
+        with:
+          path: |
+            ${{ runner.temp }}/CalmBuild/cargo/registry/index
+            ${{ runner.temp }}/CalmBuild/cargo/registry/cache
+            ${{ runner.temp }}/CalmBuild/cargo/git
+            ${{ runner.temp }}/CalmBuild/target/dev-fast/.fingerprint
+            ${{ runner.temp }}/CalmBuild/target/dev-fast/build
+            ${{ runner.temp }}/CalmBuild/target/dev-fast/deps
+          key: calm-win-x64-1.99.1-v1-${{ hashFiles('packages/desktop/Cargo.lock', 'packages/desktop/Cargo.toml', 'packages/desktop/.cargo/**', 'calmcode/*.patch', 'calmcode/build.ps1', 'ci/windows.ps1') }}
       - name: Install build tools
         shell: pwsh
         run: |
@@ -52,13 +85,26 @@ jobs:
       - name: Build, package and verify installers
         shell: pwsh
         run: ./ci/windows.ps1
+      - name: Save verified Windows dependencies
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && steps.rust.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.rust.outputs.cache-primary-key }}
+          path: |
+            ${{ runner.temp }}/CalmBuild/cargo/registry/index
+            ${{ runner.temp }}/CalmBuild/cargo/registry/cache
+            ${{ runner.temp }}/CalmBuild/cargo/git
+            ${{ runner.temp }}/CalmBuild/target/dev-fast/.fingerprint
+            ${{ runner.temp }}/CalmBuild/target/dev-fast/build
+            ${{ runner.temp }}/CalmBuild/target/dev-fast/deps
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name != 'pull_request'
         with:
           name: windows-x64
           path: release/*
           if-no-files-found: error
           retention-days: 1
+          compression-level: 0
   deploy:
     concurrency:
       group: calmcode-deploy-${{ github.event_name }}-${{ github.ref }}

@@ -10,6 +10,7 @@ import sys
 import tempfile
 import zipfile
 
+from plan import dev_artifact
 import requests
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
@@ -67,6 +68,10 @@ def main():
         latest=call('/releases/latest').json()['tag_name']
         check(tuple(map(int,version.split('.')))>tuple(map(int,latest.lstrip('v').split('.'))),'Not a newer release')
     artifacts=[a for a in call(path+'/artifacts').json()['artifacts'] if a['name']=='windows-x64' and not a['expired']]
+    if not artifacts and (run['head_branch']==tag or run['event']=='workflow_dispatch'):
+        reused=dev_artifact(lambda p: call(p).json(),sha)
+        if reused:
+            artifacts=[reused]
     check(len(artifacts)==1,'Missing or ambiguous artifact')
     artifact=artifacts[0]
     with tempfile.TemporaryDirectory() as work:
