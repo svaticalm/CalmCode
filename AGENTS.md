@@ -234,3 +234,11 @@ const table = sqliteTable("session", {
 - Keep delivery vocabulary explicit. Prompts steer by default. At safe step boundaries, steered compaction takes priority up to the first steered move control; other steers retain enqueue order. At an idle boundary, steers take priority; otherwise exactly one queued item delivers before the runner reevaluates continuation. Inbox items may be cancelled or changed between queue and steer before delivery. Promoting new user input resets the selected agent's step allowance; a batch of steers resets it once.
 - One step is one logical LLM call; its durable record covers only the model-visible span. Do not write "provider turn", and do not use bare "turn" for a single call: "turn" is reserved for the future assistant-turn unit containing all steps from prompt promotion until the session would go idle.
 - Keep event replay ownership separate from clustered Session execution ownership.
+
+## Ponytail
+
+Use the project-local Ponytail 5.4.0 skills in `.agents/skills` (DietrichGebert/ponytail, c018488). For coding, read `ponytail/SKILL.md` and use lite by default. Use full for targeted refactoring and optimization, then return to lite. Only use ultra on explicit request. Respect a request to disable Ponytail.
+
+Use `ponytail-review` for change reviews, `ponytail-audit` for read-only audits and `ponytail-debt` for a report on deferred shortcuts. Read each corresponding SKILL.md before using it. User requirements and project-specific rules take precedence, including local testing and release rules. Keep the requested behavior, validation, security and accessibility intact.
+
+For CalmCode, reuse the existing plugin or feature before extending the host. Preserve desktop responsiveness, session recovery, approval boundaries, and compatibility between the CLI and the desktop client. In packages/desktop follow its own AGENTS.md, including the prohibition on adding test scaffolding. Validate changes using the affected flows and isolated fixtures.
